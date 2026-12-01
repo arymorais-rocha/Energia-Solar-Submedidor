@@ -180,6 +180,7 @@ function save(){ts=Date.now();gravarLocal();enviar()}
 
 /* Sincronização (Google Planilhas + Apps Script) */
 function setStatus(m,erro){const e=$('sync-st');if(e){e.textContent=m;e.className=erro?'text-rose-500':''}}
+function msgErro(e){return e instanceof SyntaxError?'O link respondeu algo inesperado. Use o link /exec da implantação.':'Não consegui acessar a sincronização (sem internet ou acesso bloqueado). Confira se o link termina em /exec e se o acesso está como "Qualquer pessoa".'}
 async function enviar(){
  if(!sync.url)return;
  try{
@@ -187,7 +188,7 @@ async function enviar(){
   const d=await r.json();
   if(d.erro){setStatus('Senha da sincronização incorreta.',1);return}
   setStatus('Sincronizado com a nuvem.');
- }catch(e){setStatus('Sem conexão: salvo só neste aparelho. Envia na próxima abertura.',1)}
+ }catch(e){console.error(e);setStatus(msgErro(e)+' Salvo só neste aparelho.',1)}
 }
 async function puxar(){
  if(!sync.url)return;
@@ -201,7 +202,7 @@ async function puxar(){
    gravarLocal();render();sugerirAnterior();setStatus('Sincronizado com a nuvem.');toast('Dados atualizados da nuvem.');
   }else if(!d.ts||ts>d.ts){ts=ts||Date.now();gravarLocal();enviar()}
   else setStatus('Sincronizado com a nuvem.');
- }catch(e){setStatus('Sem conexão: usando os dados salvos neste aparelho.',1)}
+ }catch(e){console.error(e);setStatus(msgErro(e),1)}
 }
 document.addEventListener('visibilitychange',()=>{if(!document.hidden&&sync.url)puxar()});
 
