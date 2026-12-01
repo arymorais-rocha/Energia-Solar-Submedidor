@@ -103,7 +103,7 @@
  </section>
 </main>
 
-<footer class="text-center py-4 text-xs text-slate-400 border-t border-slate-200 bg-white">Os dados ficam só neste navegador. Faça backup de vez em quando.</footer>
+<footer class="text-center py-4 text-xs text-slate-400 border-t border-slate-200 bg-white"><span id="sync-st">Os dados ficam só neste navegador. Faça backup de vez em quando.</span></footer>
 
 <div id="pagar" class="hidden fixed inset-0 z-[60] bg-slate-50 overflow-y-auto">
  <div class="max-w-md mx-auto p-5 space-y-5">
@@ -138,6 +138,11 @@
    <div><label class="lb">CEP</label><input id="c-cep" class="inp" placeholder="00000-000"></div>
   </div>
   <div><label class="lb">WhatsApp (com DDD)</label><input id="c-tel" class="inp" placeholder="62999999999"></div>
+  <div class="border-t border-slate-100 pt-3 space-y-3">
+   <p class="text-xs font-semibold text-slate-500">Sincronizar entre aparelhos (opcional)</p>
+   <div><label class="lb">Link do Apps Script (termina em /exec)</label><input id="c-sync" class="inp" placeholder="https://script.google.com/macros/s/.../exec"></div>
+   <div><label class="lb">Senha da sincronização</label><input id="c-senha" type="password" class="inp"></div>
+  </div>
   <div class="flex justify-end gap-3 pt-1">
    <button onclick="fecharCfg()" class="px-4 py-2 rounded-xl text-sm text-slate-600 hover:bg-slate-100">Cancelar</button>
    <button onclick="salvarCfg()" class="bg-emerald-600 hover:bg-emerald-700 text-white px-5 py-2 rounded-xl text-sm font-semibold">Salvar</button>
@@ -147,7 +152,8 @@
 
 <script>
 const $=id=>document.getElementById(id);
-const K={c:'gestor_solar_config',h:'gestor_solar_historico'};
+const K={c:'gestor_solar_config',h:'gestor_solar_historico',t:'gestor_solar_ts',s:'gestor_solar_sync'};
+let sync={url:'',senha:''},ts=0;
 let cfg={tarifa:1.16,desconto:10,diaVenc:10,pixChave:'',pixNome:'',pixCidade:'',inquilino:'',telefone:'',endereco:'',cep:''};
 let hist=[],atual=null,payload='';
 const R=v=>v.toLocaleString('pt-BR',{style:'currency',currency:'BRL'});
@@ -157,18 +163,47 @@ const mmaa=m=>m.slice(5)+'/'+m.slice(0,4);
 const dmy=d=>d?d.split('-').reverse().join('/'):'';
 
 window.onload=()=>{const q=new URLSearchParams(location.search).get('pix');if(q){modoPagamento(q);return}
-load();const h=new Date();$('mes').value=h.getFullYear()+'-'+String(h.getMonth()+1).padStart(2,'0');$('datu').value=new Date(h.getTime()-h.getTimezoneOffset()*60000).toISOString().slice(0,10);sugerirAnterior();render()};
+load();puxar();const h=new Date();$('mes').value=h.getFullYear()+'-'+String(h.getMonth()+1).padStart(2,'0');$('datu').value=new Date(h.getTime()-h.getTimezoneOffset()*60000).toISOString().slice(0,10);sugerirAnterior();render()};
 
 function load(){
  try{Object.assign(cfg,JSON.parse(localStorage.getItem(K.c))||{})}catch(e){}
  if(cfg.endereco&&!cfg.endereco.includes('\n'))cfg.endereco=cfg.endereco.replace(/\s+(Bairro:?)/i,'\n$1');
  try{hist=JSON.parse(localStorage.getItem(K.h))||[]}catch(e){}
+ try{sync=Object.assign(sync,JSON.parse(localStorage.getItem(K.s))||{});ts=+localStorage.getItem(K.t)||0}catch(e){}
  hist.sort((a,b)=>b.mesRef.localeCompare(a.mesRef));
 }
-function save(){
- try{localStorage.setItem(K.c,JSON.stringify(cfg));localStorage.setItem(K.h,JSON.stringify(hist))}
+function gravarLocal(){
+ try{localStorage.setItem(K.c,JSON.stringify(cfg));localStorage.setItem(K.h,JSON.stringify(hist));localStorage.setItem(K.t,ts)}
  catch(e){toast('Não foi possível salvar neste navegador.','error')}
 }
+function save(){ts=Date.now();gravarLocal();enviar()}
+
+/* Sincronização (Google Planilhas + Apps Script) */
+function setStatus(m,erro){const e=$('sync-st');if(e){e.textContent=m;e.className=erro?'text-rose-500':''}}
+async function enviar(){
+ if(!sync.url)return;
+ try{
+  const r=await fetch(sync.url,{method:'POST',headers:{'Content-Type':'text/plain;charset=utf-8'},body:JSON.stringify({senha:sync.senha,cfg,hist,ts})});
+  const d=await r.json();
+  if(d.erro){setStatus('Senha da sincronização incorreta.',1);return}
+  setStatus('Sincronizado com a nuvem.');
+ }catch(e){setStatus('Sem conexão: salvo só neste aparelho. Envia na próxima abertura.',1)}
+}
+async function puxar(){
+ if(!sync.url)return;
+ try{
+  const r=await fetch(sync.url+'?senha='+encodeURIComponent(sync.senha));
+  const d=await r.json();
+  if(d.erro){setStatus('Senha da sincronização incorreta.',1);return}
+  if(d.ts&&d.ts>ts&&Array.isArray(d.hist)){
+   cfg=Object.assign(cfg,d.cfg||{});hist=d.hist;ts=d.ts;
+   hist.sort((a,b)=>b.mesRef.localeCompare(a.mesRef));
+   gravarLocal();render();sugerirAnterior();setStatus('Sincronizado com a nuvem.');toast('Dados atualizados da nuvem.');
+  }else if(!d.ts||ts>d.ts){ts=ts||Date.now();gravarLocal();enviar()}
+  else setStatus('Sincronizado com a nuvem.');
+ }catch(e){setStatus('Sem conexão: usando os dados salvos neste aparelho.',1)}
+}
+document.addEventListener('visibilitychange',()=>{if(!document.hidden&&sync.url)puxar()});
 
 /* Leitura anterior automática: usa a última leitura salva antes do mês escolhido */
 function sugerirAnterior(){
@@ -409,7 +444,7 @@ function baixarPdf(){const d=montarPdf();if(d)d.save(nomePdf())}
 /* Configurações */
 function abrirCfg(){
  $('c-tar').value=cfg.tarifa;$('c-desc').value=cfg.desconto;$('c-dia').value=cfg.diaVenc;$('c-pix').value=cfg.pixChave;
- $('c-nome').value=cfg.pixNome;$('c-cid').value=cfg.pixCidade;$('c-inq').value=cfg.inquilino;$('c-tel').value=cfg.telefone;$('c-end').value=cfg.endereco;$('c-cep').value=cfg.cep;
+ $('c-nome').value=cfg.pixNome;$('c-cid').value=cfg.pixCidade;$('c-inq').value=cfg.inquilino;$('c-tel').value=cfg.telefone;$('c-end').value=cfg.endereco;$('c-cep').value=cfg.cep;$('c-sync').value=sync.url;$('c-senha').value=sync.senha;
  $('modal').classList.replace('hidden','flex');
 }
 function fecharCfg(){$('modal').classList.replace('flex','hidden')}
@@ -418,7 +453,11 @@ function salvarCfg(){
  cfg.diaVenc=Math.min(Math.max(parseInt($('c-dia').value)||10,1),28);
  cfg.pixChave=$('c-pix').value.trim();cfg.pixNome=$('c-nome').value.trim();cfg.pixCidade=$('c-cid').value.trim();
  cfg.inquilino=$('c-inq').value.trim();cfg.telefone=$('c-tel').value.trim();cfg.endereco=$('c-end').value.trim();cfg.cep=$('c-cep').value.trim();
- save();fecharCfg();toast('Configurações salvas. Faturas já salvas mantêm a tarifa original.');
+ const novo=$('c-sync').value.trim(),mudou=novo!==sync.url;
+ sync.url=novo;sync.senha=$('c-senha').value;
+ try{localStorage.setItem(K.s,JSON.stringify(sync))}catch(e){}
+ if(mudou&&novo){gravarLocal();puxar()}else save();
+ fecharCfg();toast('Configurações salvas. Faturas já salvas mantêm a tarifa original.');
  if(atual)mostrar(atual);
 }
 
