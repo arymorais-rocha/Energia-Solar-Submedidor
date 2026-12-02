@@ -115,7 +115,7 @@
  </section>
 </main>
 
-<footer class="text-center py-4 text-xs text-slate-400 border-t border-slate-200 bg-white"><span class="block text-[10px] text-slate-400">Versão 02/12 - 18:30</span><span id="sync-st">Os dados ficam só neste navegador. Faça backup de vez em quando.</span></footer>
+<footer class="text-center py-4 text-xs text-slate-400 border-t border-slate-200 bg-white"><span class="block text-[10px] text-slate-400">Versão 02/12 - 18:45</span><span id="sync-st">Os dados ficam só neste navegador. Faça backup de vez em quando.</span></footer>
 
 <div id="inq" class="hidden fixed inset-0 z-[55] bg-slate-50 overflow-y-auto">
  <div class="max-w-md mx-auto p-5 space-y-4">
@@ -126,8 +126,13 @@
    <div><label class="lb">Situação</label><select id="i-fs" onchange="desenharInq(window.__d)" class="inp"><option value="">Todas</option><option value="aberto">Em aberto</option><option value="atrasada">Atrasadas</option><option value="paga">Pagas</option></select></div>
    <div><label class="lb">Ano</label><select id="i-fa" onchange="desenharInq(window.__d)" class="inp"><option value="">Todos</option></select></div>
   </div>
+  <div class="bg-white border border-slate-200 rounded-2xl p-3">
+   <label class="lb">Baixar fatura em PDF</label>
+   <div class="flex gap-2"><select id="i-pdf" class="inp"></select>
+   <button onclick="baixarSelecionada()" class="shrink-0 bg-slate-800 hover:bg-slate-900 text-white font-semibold text-sm px-4 rounded-xl"><i class="fa-solid fa-file-pdf"></i> Baixar</button></div>
+  </div>
   <div id="i-lista" class="space-y-3"></div>
-  <p class="text-[10px] text-slate-400 text-center pt-2">Versão 02/12 - 18:30</p>
+  <p class="text-[10px] text-slate-400 text-center pt-2">Versão 02/12 - 18:45</p>
  </div>
 </div>
 
@@ -347,6 +352,10 @@ function desenharInq(d){
  const soma=l=>l.reduce((t,f)=>t+f.totalLiquido,0);
  $('i-resumo').innerHTML=[['A pagar',soma(fat.filter(f=>!f.pago)),'text-amber-700'],['Em atraso',soma(fat.filter(f=>sit(f)==='atrasada')),'text-rose-700'],['Pago',soma(fat.filter(f=>f.pago)),'text-emerald-700']]
   .map(x=>`<div class="bg-white border border-slate-200 rounded-xl p-3"><p class="text-[11px] text-slate-500">${x[0]}</p><p class="text-sm font-bold ${x[2]}">${R(x[1])}</p></div>`).join('');
+ // seletor de fatura para PDF
+ const sp=$('i-pdf'),ant=sp.value;
+ sp.innerHTML=fat.map((f,i)=>`<option value="${i}">${mmaa(f.mesRef)} - ${R(f.totalLiquido)} (${sit(f)==='paga'?'Paga':sit(f)==='atrasada'?'Atrasada':'Em aberto'})</option>`).join('')+(fat.length>1?'<option value="todas">Todas as faturas (um PDF de cada)</option>':'');
+ if(ant&&[...sp.options].some(o=>o.value===ant))sp.value=ant;
  const fs=$('i-fs').value,fano=$('i-fa').value;
  const card=(f,i)=>{
   const st=sit(f),inf=av[f.mesRef]&&!f.pago;
@@ -364,6 +373,14 @@ function desenharInq(d){
    </div></div>`};
  const itens=fat.map((f,i)=>({f,i})).filter(x=>(!fs||sit(x.f)===fs)&&(!fano||x.f.mesRef.startsWith(fano)));
  $('i-lista').innerHTML=itens.length?itens.map(x=>card(x.f,x.i)).join(''):'<p class="text-sm text-slate-400 text-center py-6">Nenhuma fatura encontrada com esse filtro.</p>';
+}
+function baixarSelecionada(){
+ const v=$('i-pdf').value;
+ if(v==='todas'){
+  if(!confirm('Baixar um PDF para cada fatura? O navegador pode pedir permissão para baixar vários arquivos.'))return;
+  window.__fat.forEach((f,i)=>setTimeout(()=>baixarPdfInq(i),i*900));
+ }else if(v!=='')baixarPdfInq(parseInt(v,10));
+ else toast('Não há fatura para baixar.','error');
 }
 function baixarPdfInq(i){
  const d=window.__d,f=window.__fat[i];
