@@ -201,7 +201,7 @@ const K={c:'gestor_solar_config',h:'gestor_solar_historico',t:'gestor_solar_ts',
 let sync={url:'',senha:''},ts=0,avisos={};
 let cfg={tarifa:1.16,desconto:10,diaVenc:10,pixChave:'',pixNome:'',pixCidade:'',inquilino:'',telefone:'',endereco:'',cep:''};
 let hist=[],atual=null,payload='';
-const R=v=>v.toLocaleString('pt-BR',{style:'currency',currency:'BRL'});
+const R=v=>(v==null||isNaN(v))?'-':Number(v).toLocaleString('pt-BR',{style:'currency',currency:'BRL'});
 const r2=v=>Math.round((v+Number.EPSILON)*100)/100;
 const num=(v,d)=>{const n=parseFloat(v);return isNaN(n)?d:n};
 const mmaa=m=>m.slice(5)+'/'+m.slice(0,4);
@@ -370,8 +370,8 @@ function baixarPdfInq(i){
  hist=window.__fat;atual=f;payload=f.pix||'';
  $('qr').innerHTML='';
  if(payload&&window.QRCode)new QRCode($('qr'),{text:payload,width:128,height:128,correctLevel:QRCode.CorrectLevel.M});
- const doc=montarPdf();
- if(doc){doc.save(nomePdf());toast('PDF da fatura baixado.')}
+ try{const doc=montarPdf();if(doc){doc.save(nomePdf());toast('PDF da fatura baixado.')}}
+ catch(e){console.error(e);alert('Não foi possível gerar o PDF: '+((e&&e.message)||e))}
 }
 function pagarInq(i){modoPagamento(window.__fat[i].pix);$('p-voltar').classList.remove('hidden')}
 function jaPaguei(i){
@@ -546,7 +546,7 @@ function pdfFatura(id){
  const h=hist.find(x=>x.id===id);if(!h)return;
  atual=h;payload=h.pix||'';$('qr').innerHTML='';
  if(payload&&window.QRCode)new QRCode($('qr'),{text:payload,width:128,height:128,correctLevel:QRCode.CorrectLevel.M});
- const d=montarPdf();if(d)d.save(nomePdf());
+ try{const d=montarPdf();if(d)d.save(nomePdf())}catch(e){console.error(e);alert('Não foi possível gerar o PDF: '+((e&&e.message)||e))}
 }
 function alternarPago(id){const h=hist.find(x=>x.id===id);if(h){h.pago=!h.pago;save();render()}}
 function ver(id){const h=hist.find(x=>x.id===id);if(h){atual=h;mostrar(h)}}
@@ -593,7 +593,11 @@ async function copiar(t,msg){
 function montarPdf(){
  if(!atual)return null;
  if(!window.jspdf){toast('A biblioteca de PDF não carregou. Verifique a conexão.','error');return null}
- const c=atual,d=new window.jspdf.jsPDF({unit:'mm',format:'a4'}),W=210,M=16,CW=W-M*2;
+ const c=Object.assign({},atual),d=new window.jspdf.jsPDF({unit:'mm',format:'a4'}),W=210,M=16,CW=W-M*2;
+ if(c.tarifa==null&&c.subtotal!=null&&c.consumoKwh)c.tarifa=c.subtotal/c.consumoKwh;
+ if(c.subtotal==null&&c.valorDesconto!=null)c.subtotal=c.totalLiquido+c.valorDesconto;
+ if(c.valorDesconto==null&&c.subtotal!=null)c.valorDesconto=c.subtotal-c.totalLiquido;
+ if(c.percentualDesconto==null&&c.subtotal)c.percentualDesconto=Math.round((c.valorDesconto/c.subtotal)*1000)/10;
  const G=[5,150,105],GD=[4,120,87],GL=[236,253,245],T=[30,41,59],S=[100,116,139],L=[226,232,240],Z=[248,250,252],B=[255,255,255];
  const txt=(s,x,y,o)=>d.text(String(s),x,y,o);
  const f=(st,sz,col)=>{d.setFont('helvetica',st);d.setFontSize(sz);d.setTextColor(col[0],col[1],col[2])};
