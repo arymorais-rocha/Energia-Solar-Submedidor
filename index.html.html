@@ -99,6 +99,13 @@
    <h2 class="font-bold"><i class="fa-solid fa-clock-rotate-left text-emerald-600"></i> Histórico</h2>
    <span id="pendente" class="text-xs font-semibold"></span>
   </div>
+  <div class="grid grid-cols-2 sm:grid-cols-4 gap-2 mb-3">
+   <div><label class="lb">Situação</label><select id="f-st" onchange="render()" class="inp"><option value="">Todas</option><option value="aberto">Em aberto</option><option value="atrasada">Atrasadas</option><option value="informou">Inquilino informou pgto.</option><option value="paga">Pagas</option></select></div>
+   <div><label class="lb">Ano</label><select id="f-an" onchange="render()" class="inp"><option value="">Todos</option></select></div>
+   <div><label class="lb">Mês</label><select id="f-me" onchange="render()" class="inp"><option value="">Todos</option><option value="01">Janeiro</option><option value="02">Fevereiro</option><option value="03">Março</option><option value="04">Abril</option><option value="05">Maio</option><option value="06">Junho</option><option value="07">Julho</option><option value="08">Agosto</option><option value="09">Setembro</option><option value="10">Outubro</option><option value="11">Novembro</option><option value="12">Dezembro</option></select></div>
+   <div class="flex items-end"><button onclick="limparFiltros()" class="w-full text-xs font-semibold text-slate-600 bg-slate-100 hover:bg-slate-200 rounded-xl py-2.5">Limpar filtros</button></div>
+  </div>
+  <p id="f-total" class="text-xs text-slate-500 mb-3"></p>
   <div id="aviso-pg" class="hidden mb-4 bg-sky-50 border border-sky-200 text-sky-800 text-sm font-medium rounded-xl p-3"></div>
   <div id="grafico" class="hidden mb-5"><p class="text-xs text-slate-400 mb-1">Consumo mensal (kWh)</p><div id="barras" class="flex items-end gap-1.5 h-24"></div></div>
   <div class="overflow-x-auto"><table class="w-full text-left text-sm">
@@ -114,6 +121,11 @@
  <div class="max-w-md mx-auto p-5 space-y-4">
   <div class="bg-emerald-600 text-white rounded-2xl p-5"><p class="text-sm text-emerald-100">Faturas de energia</p><p id="i-nome" class="text-xl font-bold mt-1">Carregando...</p></div>
   <button id="i-push" onclick="ativarPush()" class="hidden w-full bg-sky-600 hover:bg-sky-700 text-white font-semibold text-sm py-3 rounded-xl"><i class="fa-regular fa-bell"></i> Ativar avisos de fatura neste aparelho</button>
+  <div id="i-resumo" class="grid grid-cols-3 gap-2"></div>
+  <div class="bg-white border border-slate-200 rounded-2xl p-3 grid grid-cols-2 gap-2">
+   <div><label class="lb">Situação</label><select id="i-fs" onchange="desenharInq(window.__d)" class="inp"><option value="">Todas</option><option value="aberto">Em aberto</option><option value="atrasada">Atrasadas</option><option value="paga">Pagas</option></select></div>
+   <div><label class="lb">Ano</label><select id="i-fa" onchange="desenharInq(window.__d)" class="inp"><option value="">Todos</option></select></div>
+  </div>
   <div id="i-lista" class="space-y-3"></div>
  </div>
 </div>
@@ -207,7 +219,7 @@ function copiarLinkInq(){
 
 window.onload=()=>{const q=new URLSearchParams(location.search).get('pix');if(q){modoPagamento(q);return}
 const ps=new URLSearchParams(location.search);if(ps.get('t')&&ps.get('s')){modoInquilino(ps.get('s'),ps.get('t'));return}
-load();puxar();if(cfg.onesignalAppId&&cfg.pushDono)iniciarPush(cfg.onesignalAppId,'dono-'+cfg.pushDono);const h=new Date();$('mes').value=h.getFullYear()+'-'+String(h.getMonth()+1).padStart(2,'0');$('datu').value=new Date(h.getTime()-h.getTimezoneOffset()*60000).toISOString().slice(0,10);sugerirAnterior();render()};
+load();puxar();if(cfg.onesignalAppId&&cfg.pushDono)iniciarPush(cfg.onesignalAppId,'dono-'+cfg.pushDono);const h=new Date();let mp=h.getFullYear()+'-'+String(h.getMonth()+1).padStart(2,'0');const ult=[hist[0]&&hist[0].mesRef,cfg.ultima&&cfg.ultima.mesRef].filter(Boolean).sort().pop();if(ult&&ult>=mp){const [y,m]=ult.split('-').map(Number);mp=new Date(y,m,1).getFullYear()+'-'+String(new Date(y,m,1).getMonth()+1).padStart(2,'0')}$('mes').value=mp;$('datu').value=new Date(h.getTime()-h.getTimezoneOffset()*60000).toISOString().slice(0,10);sugerirAnterior();render()};
 
 function load(){
  try{Object.assign(cfg,JSON.parse(localStorage.getItem(K.c+'_bkp'))||{});Object.assign(cfg,JSON.parse(localStorage.getItem(K.c))||{})}catch(e){}
@@ -256,8 +268,14 @@ async function puxar(){
 document.addEventListener('visibilitychange',()=>{if(!document.hidden&&sync.url)puxar()});
 
 /* Leitura anterior automática: usa a última leitura salva antes do mês escolhido */
+function ultimaAntes(mes){
+ const c=[];
+ const p=hist.find(h=>h.mesRef<mes);if(p)c.push({mesRef:p.mesRef,atual:p.atual,dataAtual:p.dataAtual||''});
+ const u=cfg.ultima;if(u&&u.mesRef<mes&&u.atual!=null)c.push(u);
+ c.sort((a,b)=>b.mesRef.localeCompare(a.mesRef));return c[0]||null;
+}
 function sugerirAnterior(){
- const p=hist.find(h=>h.mesRef<$('mes').value);
+ const p=ultimaAntes($('mes').value);
  $('ant').value=p?p.atual:'';
  $('dant').value=p&&p.dataAtual?p.dataAtual:'';
  $('dica').textContent=p?(p.dataAtual?'Leitura e data anteriores preenchidas com as de '+mmaa(p.mesRef)+'.':'Leitura anterior preenchida. Informe a data dela.'):'';
@@ -320,17 +338,31 @@ function desenharInq(d){
  window.__d=d;$('i-nome').textContent=d.nome||'Minhas faturas';
  const fat=(d.faturas||[]).sort((a,b)=>b.mesRef.localeCompare(a.mesRef)),av=d.avisos||{};window.__fat=fat;
  const fim=ref=>{const [y,m]=ref.split('-').map(Number);return new Date(y,m,Math.min(Math.max(d.diaVenc||10,1),28),23,59,59)};
+ const sit=f=>f.pago?'paga':(new Date()>fim(f.mesRef)?'atrasada':'aberto');
+ // anos disponíveis no filtro
+ const fa=$('i-fa'),anoSel=fa.value,anos=[...new Set(fat.map(f=>f.mesRef.slice(0,4)))];
+ fa.innerHTML='<option value="">Todos</option>'+anos.map(a=>`<option value="${a}">${a}</option>`).join('');fa.value=anos.includes(anoSel)?anoSel:'';
+ // resumo (sobre todas as faturas)
+ const soma=l=>l.reduce((t,f)=>t+f.totalLiquido,0);
+ $('i-resumo').innerHTML=[['A pagar',soma(fat.filter(f=>!f.pago)),'text-amber-700'],['Em atraso',soma(fat.filter(f=>sit(f)==='atrasada')),'text-rose-700'],['Pago',soma(fat.filter(f=>f.pago)),'text-emerald-700']]
+  .map(x=>`<div class="bg-white border border-slate-200 rounded-xl p-3"><p class="text-[11px] text-slate-500">${x[0]}</p><p class="text-sm font-bold ${x[2]}">${R(x[1])}</p></div>`).join('');
+ const fs=$('i-fs').value,fano=$('i-fa').value;
  const card=(f,i)=>{
-  const atr=new Date()>fim(f.mesRef),inf=av[f.mesRef];
-  return `<div class="bg-white border ${atr?'border-rose-200':'border-slate-200'} rounded-2xl p-4 space-y-3">
+  const st=sit(f),inf=av[f.mesRef]&&!f.pago;
+  const cor=st==='paga'?'bg-emerald-100 text-emerald-700':st==='atrasada'?'bg-rose-100 text-rose-700':'bg-amber-100 text-amber-700';
+  const rot=st==='paga'?'Paga':st==='atrasada'?'Atrasada':'Em aberto';
+  return `<div class="bg-white border ${st==='atrasada'?'border-rose-200':'border-slate-200'} rounded-2xl p-4 space-y-3">
    <div class="flex justify-between items-start"><div><p class="font-bold">${mmaa(f.mesRef)}</p><p class="text-xs text-slate-500">Vence em ${fim(f.mesRef).toLocaleDateString('pt-BR')}</p></div>
-   <div class="text-right"><p class="text-xl font-black text-emerald-600">${R(f.totalLiquido)}</p><span class="text-xs font-semibold px-2 py-0.5 rounded ${atr?'bg-rose-100 text-rose-700':'bg-amber-100 text-amber-700'}">${atr?'Atrasada':'Em aberto'}</span></div></div>
+   <div class="text-right"><p class="text-xl font-black text-emerald-600">${R(f.totalLiquido)}</p><span class="text-xs font-semibold px-2 py-0.5 rounded ${cor}">${rot}</span></div></div>
    <p class="text-xs text-slate-500">${f.consumoKwh.toFixed(1)} kWh - leituras ${f.anterior} a ${f.atual}</p>
    ${inf?'<p class="text-xs text-sky-700 bg-sky-50 rounded-lg p-2">Você avisou que pagou. Aguardando confirmação.</p>':''}
-   <div class="flex gap-2">${f.pix?`<button onclick="pagarInq(${i})" class="flex-1 bg-emerald-600 hover:bg-emerald-700 text-white font-semibold text-sm py-2.5 rounded-xl">Pagar com Pix</button>`:''}${inf?'':`<button onclick="jaPaguei(${i})" class="flex-1 border border-slate-300 text-slate-700 font-semibold text-sm py-2.5 rounded-xl">Já paguei</button>`}<button onclick="baixarPdfInq(${i})" class="px-3 border border-slate-300 text-slate-700 text-sm font-semibold rounded-xl"><i class="fa-solid fa-file-pdf text-rose-500"></i> PDF</button></div></div>`};
- const ab=fat.map((f,i)=>f.pago?'':card(f,i)).join(''),pg=fat.filter(f=>f.pago);
- $('i-lista').innerHTML='<h2 class="font-bold text-sm text-slate-500">Em aberto</h2>'+(ab||'<p class="text-sm text-slate-400">Nenhuma fatura em aberto.</p>')+
-  '<h2 class="font-bold text-sm text-slate-500 pt-2">Pagas</h2>'+(pg.length?'<div class="bg-white border border-slate-200 rounded-2xl divide-y divide-slate-100">'+fat.map((f,i)=>!f.pago?'':`<div class="flex justify-between items-center p-3 text-sm"><span class="font-semibold">${mmaa(f.mesRef)}</span><span>${R(f.totalLiquido)} <span class="text-xs font-semibold bg-emerald-100 text-emerald-700 px-2 py-0.5 rounded ml-1">Pago</span><button onclick="baixarPdfInq(${i})" class="ml-2 text-xs font-semibold text-slate-600 border border-slate-300 px-2 py-0.5 rounded"><i class="fa-solid fa-file-pdf text-rose-500"></i> PDF</button></span></div>`).join('')+'</div>':'<p class="text-sm text-slate-400">Nenhuma fatura paga ainda.</p>');
+   <div class="flex flex-wrap gap-2">
+    ${!f.pago&&f.pix?`<button onclick="pagarInq(${i})" class="flex-1 min-w-[45%] bg-emerald-600 hover:bg-emerald-700 text-white font-semibold text-sm py-2.5 rounded-xl">Pagar com Pix</button>`:''}
+    ${!f.pago&&!inf?`<button onclick="jaPaguei(${i})" class="flex-1 min-w-[45%] border border-slate-300 text-slate-700 font-semibold text-sm py-2.5 rounded-xl">Já paguei</button>`:''}
+    <button onclick="baixarPdfInq(${i})" class="flex-1 min-w-[45%] bg-slate-800 hover:bg-slate-900 text-white font-semibold text-sm py-2.5 rounded-xl"><i class="fa-solid fa-file-pdf"></i> Baixar PDF</button>
+   </div></div>`};
+ const itens=fat.map((f,i)=>({f,i})).filter(x=>(!fs||sit(x.f)===fs)&&(!fano||x.f.mesRef.startsWith(fano)));
+ $('i-lista').innerHTML=itens.length?itens.map(x=>card(x.f,x.i)).join(''):'<p class="text-sm text-slate-400 text-center py-6">Nenhuma fatura encontrada com esse filtro.</p>';
 }
 function baixarPdfInq(i){
  const d=window.__d,f=window.__fat[i];
@@ -416,6 +448,7 @@ function calcular(e){
  const sub=r2(cons*cfg.tarifa),desc=r2(sub*cfg.desconto/100);
  const old=hist.find(h=>h.mesRef===mesRef);
  atual={id:old?old.id:Date.now(),mesRef,anterior:ant,atual:atu,dataAnterior:dant,dataAtual:datu,consumoKwh:cons,tarifa:cfg.tarifa,percentualDesconto:cfg.desconto,subtotal:sub,valorDesconto:desc,totalLiquido:r2(sub-desc),pago:old?!!old.pago:false};
+ cfg.ultima={mesRef,atual:atu,dataAtual:datu};save();
  mostrar(atual);toast('Fatura calculada.');
 }
 
@@ -459,15 +492,24 @@ function salvarFatura(){
 
 function render(){
  const tb=$('tab');tb.innerHTML='';
- $('vazio').classList.toggle('hidden',hist.length>0);
- hist.forEach(h=>{
+ const fan=$('f-an'),sel=fan.value,anos=[...new Set(hist.map(h=>h.mesRef.slice(0,4)))].sort().reverse();
+ fan.innerHTML='<option value="">Todos</option>'+anos.map(a=>`<option value="${a}">${a}</option>`).join('');fan.value=anos.includes(sel)?sel:'';
+ const fst=$('f-st').value,fme=$('f-me').value,fa=fan.value;
+ const lista=hist.filter(h=>{
+  const sit=h.pago?'paga':(avisos[h.mesRef]?'informou':atrasada(h)?'atrasada':'aberto');
+  return (!fst||sit===fst||(fst==='atrasada'&&atrasada(h)))&&(!fa||h.mesRef.startsWith(fa))&&(!fme||h.mesRef.slice(5)===fme);
+ });
+ $('vazio').classList.toggle('hidden',lista.length>0);
+ $('vazio').textContent=hist.length?'Nenhuma fatura encontrada com esse filtro.':'Nenhum registro ainda. Calcule a primeira leitura acima.';
+ $('f-total').textContent=lista.length+' fatura(s) - total '+R(lista.reduce((t,h)=>t+h.totalLiquido,0))+' - pago '+R(lista.filter(h=>h.pago).reduce((t,h)=>t+h.totalLiquido,0))+' - a receber '+R(lista.filter(h=>!h.pago).reduce((t,h)=>t+h.totalLiquido,0));
+ lista.forEach(h=>{
   const tr=document.createElement('tr'),atr=atrasada(h),inf=!h.pago&&avisos[h.mesRef],cu=(inf&&avisos[h.mesRef].url)||h.comprovante||'';
   tr.innerHTML=`<td class="py-2.5 px-2 font-semibold">${mmaa(h.mesRef)}</td>
   <td class="px-2 font-mono text-xs text-slate-500">${h.anterior} → ${h.atual}<br><span class="text-[10px] text-slate-400">${dmy(h.dataAnterior)||'--'} → ${dmy(h.dataAtual)||'--'}</span></td>
   <td class="px-2">${h.consumoKwh.toFixed(1)} kWh</td>
   <td class="px-2 font-bold text-emerald-600">${R(h.totalLiquido)}</td>
   <td class="px-2"><button onclick="alternarPago(${h.id})" class="text-xs font-semibold px-2 py-1 rounded ${h.pago?'bg-emerald-100 text-emerald-700':inf?'bg-sky-100 text-sky-700':atr?'bg-rose-100 text-rose-700':'bg-amber-100 text-amber-700'}">${h.pago?'Pago':inf?'Informou pgto.':atr?'Atrasado':'Pendente'}</button>${inf?`<div class="mt-1 flex flex-wrap gap-1"><button onclick="confirmarPagamento(${h.id})" class="text-[11px] font-bold bg-emerald-600 hover:bg-emerald-700 text-white px-2 py-1 rounded">Confirmar pagamento</button><button onclick="naoRecebi(${h.id})" class="text-[11px] font-semibold bg-slate-100 text-slate-600 px-2 py-1 rounded">Não recebi</button></div>`:''}${/^https:\/\/drive\.google\.com\//.test(cu)?`<a href="${cu}" target="_blank" rel="noopener" class="block text-[11px] font-semibold text-sky-700 underline mt-1">Ver comprovante</a>`:''}</td>
-  <td class="px-2 text-right whitespace-nowrap">${h.pago?'':`<button onclick="cobrar(${h.id})" class="text-xs font-semibold text-sky-700 bg-sky-50 px-2 py-1 rounded mr-1"><i class="fa-regular fa-bell"></i> Notificar</button>`}<button onclick="ver(${h.id})" class="text-xs font-semibold text-emerald-700 bg-emerald-50 px-2 py-1 rounded">Ver</button>
+  <td class="px-2 text-right whitespace-nowrap">${h.pago?'':`<button onclick="cobrar(${h.id})" class="text-xs font-semibold text-sky-700 bg-sky-50 px-2 py-1 rounded mr-1"><i class="fa-regular fa-bell"></i> Notificar</button>`}<button onclick="pdfFatura(${h.id})" class="text-xs font-semibold text-slate-700 bg-slate-100 px-2 py-1 rounded mr-1"><i class="fa-solid fa-file-pdf text-rose-500"></i> PDF</button><button onclick="ver(${h.id})" class="text-xs font-semibold text-emerald-700 bg-emerald-50 px-2 py-1 rounded">Ver</button>
   <button onclick="excluir(${h.id})" class="text-xs font-semibold text-rose-600 bg-rose-50 px-2 py-1 rounded ml-1">Excluir</button></td>`;
   tb.appendChild(tr);
  });
@@ -498,6 +540,13 @@ function naoRecebi(id){
  if(!confirm('Marcar que você ainda NÃO recebeu o pagamento de '+mmaa(h.mesRef)+'? O aviso do inquilino será removido.'))return;
  delete avisos[h.mesRef];render();avisoScript('limparAviso',h.mesRef);
  toast('Aviso removido. A fatura continua em aberto.');
+}
+function limparFiltros(){$('f-st').value='';$('f-an').value='';$('f-me').value='';render()}
+function pdfFatura(id){
+ const h=hist.find(x=>x.id===id);if(!h)return;
+ atual=h;payload=h.pix||'';$('qr').innerHTML='';
+ if(payload&&window.QRCode)new QRCode($('qr'),{text:payload,width:128,height:128,correctLevel:QRCode.CorrectLevel.M});
+ const d=montarPdf();if(d)d.save(nomePdf());
 }
 function alternarPago(id){const h=hist.find(x=>x.id===id);if(h){h.pago=!h.pago;save();render()}}
 function ver(id){const h=hist.find(x=>x.id===id);if(h){atual=h;mostrar(h)}}
