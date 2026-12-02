@@ -99,6 +99,14 @@
    <h2 class="font-bold"><i class="fa-solid fa-clock-rotate-left text-emerald-600"></i> Histórico</h2>
    <span id="pendente" class="text-xs font-semibold"></span>
   </div>
+  <div class="grid grid-cols-2 sm:grid-cols-4 gap-2 mb-3">
+   <div><label class="lb">Situação</label><select id="f-st" onchange="render()" class="inp"><option value="">Todas</option><option value="aberto">Em aberto</option><option value="atrasada">Atrasadas</option><option value="informou">Inquilino informou pgto.</option><option value="paga">Pagas</option></select></div>
+   <div><label class="lb">Ano</label><select id="f-an" onchange="render()" class="inp"><option value="">Todos</option></select></div>
+   <div><label class="lb">Mês</label><select id="f-me" onchange="render()" class="inp"><option value="">Todos</option><option value="01">Janeiro</option><option value="02">Fevereiro</option><option value="03">Março</option><option value="04">Abril</option><option value="05">Maio</option><option value="06">Junho</option><option value="07">Julho</option><option value="08">Agosto</option><option value="09">Setembro</option><option value="10">Outubro</option><option value="11">Novembro</option><option value="12">Dezembro</option></select></div>
+   <div class="flex items-end"><button onclick="limparFiltros()" class="w-full text-xs font-semibold text-slate-600 bg-slate-100 hover:bg-slate-200 rounded-xl py-2.5">Limpar filtros</button></div>
+  </div>
+  <p id="f-total" class="text-xs text-slate-500 mb-3"></p>
+  <div id="aviso-pg" class="hidden mb-4 bg-sky-50 border border-sky-200 text-sky-800 text-sm font-medium rounded-xl p-3"></div>
   <div id="grafico" class="hidden mb-5"><p class="text-xs text-slate-400 mb-1">Consumo mensal (kWh)</p><div id="barras" class="flex items-end gap-1.5 h-24"></div></div>
   <div class="overflow-x-auto"><table class="w-full text-left text-sm">
    <thead><tr class="border-b border-slate-200 text-xs text-slate-400"><th class="py-2 px-2">Mês</th><th class="px-2">Leituras</th><th class="px-2">Consumo</th><th class="px-2">Valor</th><th class="px-2">Situação</th><th class="px-2 text-right">Ações</th></tr></thead>
@@ -107,13 +115,31 @@
  </section>
 </main>
 
-<footer class="text-center py-4 text-xs text-slate-400 border-t border-slate-200 bg-white"><span id="sync-st">Os dados ficam só neste navegador. Faça backup de vez em quando.</span></footer>
+<footer class="text-center py-4 text-xs text-slate-400 border-t border-slate-200 bg-white"><span class="block text-[10px] text-slate-400">Versão 02/12 - 18:30</span><span id="sync-st">Os dados ficam só neste navegador. Faça backup de vez em quando.</span></footer>
 
 <div id="inq" class="hidden fixed inset-0 z-[55] bg-slate-50 overflow-y-auto">
  <div class="max-w-md mx-auto p-5 space-y-4">
   <div class="bg-emerald-600 text-white rounded-2xl p-5"><p class="text-sm text-emerald-100">Faturas de energia</p><p id="i-nome" class="text-xl font-bold mt-1">Carregando...</p></div>
   <button id="i-push" onclick="ativarPush()" class="hidden w-full bg-sky-600 hover:bg-sky-700 text-white font-semibold text-sm py-3 rounded-xl"><i class="fa-regular fa-bell"></i> Ativar avisos de fatura neste aparelho</button>
+  <div id="i-resumo" class="grid grid-cols-3 gap-2"></div>
+  <div class="bg-white border border-slate-200 rounded-2xl p-3 grid grid-cols-2 gap-2">
+   <div><label class="lb">Situação</label><select id="i-fs" onchange="desenharInq(window.__d)" class="inp"><option value="">Todas</option><option value="aberto">Em aberto</option><option value="atrasada">Atrasadas</option><option value="paga">Pagas</option></select></div>
+   <div><label class="lb">Ano</label><select id="i-fa" onchange="desenharInq(window.__d)" class="inp"><option value="">Todos</option></select></div>
+  </div>
   <div id="i-lista" class="space-y-3"></div>
+  <p class="text-[10px] text-slate-400 text-center pt-2">Versão 02/12 - 18:30</p>
+ </div>
+</div>
+
+<div id="cmp" class="hidden fixed inset-0 z-[65] bg-slate-900/60 items-end sm:items-center justify-center p-4">
+ <div class="bg-white rounded-2xl w-full max-w-md p-5 space-y-4">
+  <h3 id="cmp-t" class="font-bold"></h3>
+  <p class="text-sm text-slate-500">Anexe o comprovante de pagamento (foto, print ou PDF). Ele é obrigatório para enviar o aviso.</p>
+  <input id="cmp-arq" type="file" accept="image/*,application/pdf" class="block w-full text-sm text-slate-600 file:mr-3 file:py-2 file:px-3 file:rounded-lg file:border-0 file:bg-emerald-50 file:text-emerald-700 file:font-semibold">
+  <div class="flex gap-2">
+   <button onclick="fecharCmp()" class="flex-1 border border-slate-300 text-slate-700 font-semibold text-sm py-2.5 rounded-xl">Cancelar</button>
+   <button id="cmp-ok" onclick="enviarPaguei()" class="flex-1 bg-emerald-600 hover:bg-emerald-700 text-white font-semibold text-sm py-2.5 rounded-xl">Enviar aviso</button>
+  </div>
  </div>
 </div>
 
@@ -153,10 +179,10 @@
   <div><label class="lb">WhatsApp (com DDD)</label><input id="c-tel" class="inp" placeholder="62999999999"></div>
   <div class="border-t border-slate-100 pt-3 space-y-3">
    <p class="text-xs font-semibold text-slate-500">Sincronizar entre aparelhos (opcional)</p>
-   <div><label class="lb">Link do Apps Script (termina em /exec)</label><input id="c-sync" class="inp" placeholder="https://script.google.com/macros/s/.../exec"></div>
-   <div><label class="lb">Senha da sincronização</label><input id="c-senha" type="password" class="inp"></div>
+   <div><label class="lb">Link do Apps Script (termina em /exec)</label><input id="c-sync" autocomplete="off" class="inp" placeholder="https://script.google.com/macros/s/.../exec"></div>
+   <div><label class="lb">Senha da sincronização</label><input id="c-senha" type="password" autocomplete="new-password" class="inp"></div>
    <p class="text-xs font-semibold text-slate-500 pt-1">Área do inquilino e avisos (precisa da sincronização)</p>
-   <div><label class="lb">E-mail do inquilino (avisos de atraso)</label><input id="c-email" type="email" class="inp"></div>
+   <div><label class="lb">E-mail do inquilino (avisos de atraso)</label><input id="c-email" type="email" autocomplete="off" class="inp"></div>
    <div><label class="lb">Código de acesso do inquilino</label><input id="c-tok" class="inp" placeholder="gerado ao copiar o link"></div>
    <p class="text-xs font-semibold text-slate-500 pt-1">Avisos no app (OneSignal)</p>
    <div><label class="lb">OneSignal App ID</label><input id="c-os" class="inp" placeholder="xxxxxxxx-xxxx-xxxx-xxxx-xxxxxxxxxxxx"></div>
@@ -176,7 +202,7 @@ const K={c:'gestor_solar_config',h:'gestor_solar_historico',t:'gestor_solar_ts',
 let sync={url:'',senha:''},ts=0,avisos={};
 let cfg={tarifa:1.16,desconto:10,diaVenc:10,pixChave:'',pixNome:'',pixCidade:'',inquilino:'',telefone:'',endereco:'',cep:''};
 let hist=[],atual=null,payload='';
-const R=v=>v.toLocaleString('pt-BR',{style:'currency',currency:'BRL'});
+const R=v=>(v==null||isNaN(v))?'-':Number(v).toLocaleString('pt-BR',{style:'currency',currency:'BRL'});
 const r2=v=>Math.round((v+Number.EPSILON)*100)/100;
 const num=(v,d)=>{const n=parseFloat(v);return isNaN(n)?d:n};
 const mmaa=m=>m.slice(5)+'/'+m.slice(0,4);
@@ -194,16 +220,17 @@ function copiarLinkInq(){
 
 window.onload=()=>{const q=new URLSearchParams(location.search).get('pix');if(q){modoPagamento(q);return}
 const ps=new URLSearchParams(location.search);if(ps.get('t')&&ps.get('s')){modoInquilino(ps.get('s'),ps.get('t'));return}
-load();puxar();if(cfg.onesignalAppId&&cfg.pushDono)iniciarPush(cfg.onesignalAppId,'dono-'+cfg.pushDono);const h=new Date();$('mes').value=h.getFullYear()+'-'+String(h.getMonth()+1).padStart(2,'0');$('datu').value=new Date(h.getTime()-h.getTimezoneOffset()*60000).toISOString().slice(0,10);sugerirAnterior();render()};
+load();puxar();if(cfg.onesignalAppId&&cfg.pushDono)iniciarPush(cfg.onesignalAppId,'dono-'+cfg.pushDono);const h=new Date();let mp=h.getFullYear()+'-'+String(h.getMonth()+1).padStart(2,'0');const ult=[hist[0]&&hist[0].mesRef,cfg.ultima&&cfg.ultima.mesRef].filter(Boolean).sort().pop();if(ult&&ult>=mp){const [y,m]=ult.split('-').map(Number);mp=new Date(y,m,1).getFullYear()+'-'+String(new Date(y,m,1).getMonth()+1).padStart(2,'0')}$('mes').value=mp;$('datu').value=new Date(h.getTime()-h.getTimezoneOffset()*60000).toISOString().slice(0,10);sugerirAnterior();render()};
 
 function load(){
- try{Object.assign(cfg,JSON.parse(localStorage.getItem(K.c))||{})}catch(e){}
+ try{Object.assign(cfg,JSON.parse(localStorage.getItem(K.c+'_bkp'))||{});Object.assign(cfg,JSON.parse(localStorage.getItem(K.c))||{})}catch(e){}
  if(cfg.endereco&&!cfg.endereco.includes('\n'))cfg.endereco=cfg.endereco.replace(/\s+(Bairro:?)/i,'\n$1');
  try{hist=JSON.parse(localStorage.getItem(K.h))||[]}catch(e){}
  try{sync=Object.assign(sync,JSON.parse(localStorage.getItem(K.s))||{});ts=+localStorage.getItem(K.t)||0}catch(e){}
  hist.sort((a,b)=>b.mesRef.localeCompare(a.mesRef));
 }
 function gravarLocal(){
+ try{localStorage.setItem(K.c+'_bkp',JSON.stringify(cfg))}catch(e){}
  try{localStorage.setItem(K.c,JSON.stringify(cfg));localStorage.setItem(K.h,JSON.stringify(hist));localStorage.setItem(K.t,ts)}
  catch(e){toast('Não foi possível salvar neste navegador.','error')}
 }
@@ -227,7 +254,9 @@ async function puxar(){
   const r=await fetch(sync.url+'?senha='+encodeURIComponent(sync.senha));
   const d=await r.json();
   if(d.erro){setStatus('Senha da sincronização incorreta.',1);return}
-  avisos=d.avisos||{};render();
+  avisos=d.avisos||{};
+  if(d.cfg){let ch=false;Object.keys(d.cfg).forEach(k=>{const v=d.cfg[k],l=cfg[k];if(v!==''&&v!=null&&(l===''||l==null)){cfg[k]=v;ch=true}});if(ch){gravarLocal();toast('Dados cadastrados recuperados da nuvem.')}}
+  render();
   if(d.ts&&d.ts>ts&&Array.isArray(d.hist)){
    cfg=Object.assign(cfg,d.cfg||{});hist=d.hist;ts=d.ts;
    hist.sort((a,b)=>b.mesRef.localeCompare(a.mesRef));
@@ -240,8 +269,14 @@ async function puxar(){
 document.addEventListener('visibilitychange',()=>{if(!document.hidden&&sync.url)puxar()});
 
 /* Leitura anterior automática: usa a última leitura salva antes do mês escolhido */
+function ultimaAntes(mes){
+ const c=[];
+ const p=hist.find(h=>h.mesRef<mes);if(p)c.push({mesRef:p.mesRef,atual:p.atual,dataAtual:p.dataAtual||''});
+ const u=cfg.ultima;if(u&&u.mesRef<mes&&u.atual!=null)c.push(u);
+ c.sort((a,b)=>b.mesRef.localeCompare(a.mesRef));return c[0]||null;
+}
 function sugerirAnterior(){
- const p=hist.find(h=>h.mesRef<$('mes').value);
+ const p=ultimaAntes($('mes').value);
  $('ant').value=p?p.atual:'';
  $('dant').value=p&&p.dataAtual?p.dataAtual:'';
  $('dica').textContent=p?(p.dataAtual?'Leitura e data anteriores preenchidas com as de '+mmaa(p.mesRef)+'.':'Leitura anterior preenchida. Informe a data dela.'):'';
@@ -253,25 +288,39 @@ function iniciarPush(appId,ext){
  window.OneSignalDeferred=window.OneSignalDeferred||[];
  if(!window.__osCarregado){
   window.__osCarregado=1;
-  const sc=document.createElement('script');sc.src='https://cdn.onesignal.com/sdks/web/v16/OneSignalSDK.page.js';sc.defer=true;document.head.appendChild(sc);
+  const sc=document.createElement('script');sc.src='https://cdn.onesignal.com/sdks/web/v16/OneSignalSDK.page.js';sc.defer=true;sc.onerror=()=>{window.__osErro='não consegui carregar o OneSignal (internet ou bloqueador de anúncios)'};document.head.appendChild(sc);
   const base=location.pathname.replace(/[^/]*$/,'');
-  window.OneSignalDeferred.push(async O=>{try{await O.init({appId,serviceWorkerPath:base.slice(1)+'push/OneSignalSDKWorker.js',serviceWorkerParam:{scope:base+'push/'}});window.__os=O}catch(e){console.error(e)}});
+  window.OneSignalDeferred.push(async O=>{try{await O.init({appId,serviceWorkerPath:base.slice(1)+'push/OneSignalSDKWorker.js',serviceWorkerParam:{scope:base+'push/'}});window.__os=O}catch(e){console.error(e);window.__osErro=(e&&e.message)||String(e)}});
  }
  if(ext)window.OneSignalDeferred.push(async O=>{try{await O.login(ext)}catch(e){console.error(e)}});
 }
+async function diagnosticoPush(){
+ const base=location.pathname.replace(/[^/]*$/,'');
+ if(window.__osErro)return window.__osErro;
+ try{const r=await fetch(base+'push/OneSignalSDKWorker.js',{cache:'no-store'});if(!r.ok)return 'o arquivo push/OneSignalSDKWorker.js não está no GitHub (erro '+r.status+'). Suba a pasta "push" com esse arquivo dentro.'}
+ catch(e){return 'não consegui conferir o arquivo push/OneSignalSDKWorker.js.'}
+ if(!('serviceWorker' in navigator))return 'este navegador não permite avisos neste modo (tente o Chrome).';
+ if(window.Notification&&Notification.permission==='denied')return 'as notificações estão bloqueadas para este site no navegador. Toque no cadeado ao lado do endereço > Permissões > Notificações > Permitir.';
+ return 'o OneSignal não iniciou. Confira no OneSignal se o Site URL é exatamente https://arymorais-rocha.github.io e a plataforma é Custom Code. Se usa bloqueador de anúncios ou navegação privada, desative.';
+}
 async function ativarPush(){
+ if(!window.__os){
+  toast('Iniciando os avisos...');
+  for(let k=0;k<20&&!window.__os&&!window.__osErro;k++)await new Promise(r=>setTimeout(r,500));
+ }
  const O=window.__os;
- if(!O){toast('Carregando os avisos... toque de novo em alguns segundos.','error');return}
+ if(!O){const m=await diagnosticoPush();toast('Avisos: '+m,'error');console.error('OneSignal:',m);alert('Não foi possível ativar os avisos.\n\nMotivo: '+m);return}
  try{
-  if(!O.Notifications.isPushSupported()){toast('Este navegador não aceita avisos. No iPhone, adicione o site à tela inicial (Compartilhar > Adicionar à Tela de Início) e abra por lá.','error');return}
+  if(!O.Notifications.isPushSupported()){alert('Este navegador não aceita avisos. No iPhone, adicione o site à tela inicial (Compartilhar > Adicionar à Tela de Início) e abra por lá.');return}
   await O.Notifications.requestPermission();
-  if(O.Notifications.permission)toast('Avisos ativados neste aparelho!');else toast('Permissão negada. Libere nas configurações do navegador.','error');
- }catch(e){toast('Não foi possível ativar os avisos.','error')}
+  if(O.Notifications.permission){try{await O.User.PushSubscription.optIn()}catch(e){}toast('Avisos ativados neste aparelho!')}
+  else alert('A permissão foi negada. Toque no cadeado ao lado do endereço > Permissões > Notificações > Permitir.');
+ }catch(e){alert('Não foi possível ativar os avisos: '+((e&&e.message)||e))}
 }
 function ativarPushDono(){
  const id=$('c-os').value.trim();
  if(!id){toast('Cole o App ID do OneSignal.','error');return}
- if(!window.__os){cfg.onesignalAppId=id;if(!cfg.pushDono)cfg.pushDono=gerarToken();iniciarPush(id,'dono-'+cfg.pushDono);toast('Carregando... toque em Ativar de novo em alguns segundos. Depois toque em Salvar.');return}
+ cfg.onesignalAppId=id;if(!cfg.pushDono)cfg.pushDono=gerarToken();iniciarPush(id,'dono-'+cfg.pushDono);
  ativarPush();
 }
 
@@ -281,7 +330,7 @@ async function modoInquilino(sid,tok){
  window.__api={url:'https://script.google.com/macros/s/'+sid+'/exec',tok};
  try{
   const d=await (await fetch(window.__api.url+'?t='+encodeURIComponent(tok))).json();
-  if(d.erro){$('i-nome').textContent='Link inválido. Peça um novo ao proprietário.';return}
+  if(d.erro){$('i-nome').textContent=d.erro==='senha'?'Serviço desatualizado. Avise o proprietário.':'Link inválido ou ainda não sincronizado. Peça um novo ao proprietário.';return}
   desenharInq(d);
   if(d.onesignalAppId){iniciarPush(d.onesignalAppId,'inq-'+tok);$('i-push').classList.remove('hidden')}
  }catch(e){$('i-nome').textContent='Não foi possível carregar. Verifique a internet e tente de novo.'}
@@ -290,27 +339,77 @@ function desenharInq(d){
  window.__d=d;$('i-nome').textContent=d.nome||'Minhas faturas';
  const fat=(d.faturas||[]).sort((a,b)=>b.mesRef.localeCompare(a.mesRef)),av=d.avisos||{};window.__fat=fat;
  const fim=ref=>{const [y,m]=ref.split('-').map(Number);return new Date(y,m,Math.min(Math.max(d.diaVenc||10,1),28),23,59,59)};
+ const sit=f=>f.pago?'paga':(new Date()>fim(f.mesRef)?'atrasada':'aberto');
+ // anos disponíveis no filtro
+ const fa=$('i-fa'),anoSel=fa.value,anos=[...new Set(fat.map(f=>f.mesRef.slice(0,4)))];
+ fa.innerHTML='<option value="">Todos</option>'+anos.map(a=>`<option value="${a}">${a}</option>`).join('');fa.value=anos.includes(anoSel)?anoSel:'';
+ // resumo (sobre todas as faturas)
+ const soma=l=>l.reduce((t,f)=>t+f.totalLiquido,0);
+ $('i-resumo').innerHTML=[['A pagar',soma(fat.filter(f=>!f.pago)),'text-amber-700'],['Em atraso',soma(fat.filter(f=>sit(f)==='atrasada')),'text-rose-700'],['Pago',soma(fat.filter(f=>f.pago)),'text-emerald-700']]
+  .map(x=>`<div class="bg-white border border-slate-200 rounded-xl p-3"><p class="text-[11px] text-slate-500">${x[0]}</p><p class="text-sm font-bold ${x[2]}">${R(x[1])}</p></div>`).join('');
+ const fs=$('i-fs').value,fano=$('i-fa').value;
  const card=(f,i)=>{
-  const atr=new Date()>fim(f.mesRef),inf=av[f.mesRef];
-  return `<div class="bg-white border ${atr?'border-rose-200':'border-slate-200'} rounded-2xl p-4 space-y-3">
+  const st=sit(f),inf=av[f.mesRef]&&!f.pago;
+  const cor=st==='paga'?'bg-emerald-100 text-emerald-700':st==='atrasada'?'bg-rose-100 text-rose-700':'bg-amber-100 text-amber-700';
+  const rot=st==='paga'?'Paga':st==='atrasada'?'Atrasada':'Em aberto';
+  return `<div class="bg-white border ${st==='atrasada'?'border-rose-200':'border-slate-200'} rounded-2xl p-4 space-y-3">
    <div class="flex justify-between items-start"><div><p class="font-bold">${mmaa(f.mesRef)}</p><p class="text-xs text-slate-500">Vence em ${fim(f.mesRef).toLocaleDateString('pt-BR')}</p></div>
-   <div class="text-right"><p class="text-xl font-black text-emerald-600">${R(f.totalLiquido)}</p><span class="text-xs font-semibold px-2 py-0.5 rounded ${atr?'bg-rose-100 text-rose-700':'bg-amber-100 text-amber-700'}">${atr?'Atrasada':'Em aberto'}</span></div></div>
+   <div class="text-right"><p class="text-xl font-black text-emerald-600">${R(f.totalLiquido)}</p><span class="text-xs font-semibold px-2 py-0.5 rounded ${cor}">${rot}</span></div></div>
    <p class="text-xs text-slate-500">${f.consumoKwh.toFixed(1)} kWh - leituras ${f.anterior} a ${f.atual}</p>
    ${inf?'<p class="text-xs text-sky-700 bg-sky-50 rounded-lg p-2">Você avisou que pagou. Aguardando confirmação.</p>':''}
-   <div class="flex gap-2">${f.pix?`<button onclick="pagarInq(${i})" class="flex-1 bg-emerald-600 hover:bg-emerald-700 text-white font-semibold text-sm py-2.5 rounded-xl">Pagar com Pix</button>`:''}${inf?'':`<button onclick="jaPaguei(${i})" class="flex-1 border border-slate-300 text-slate-700 font-semibold text-sm py-2.5 rounded-xl">Já paguei</button>`}</div></div>`};
- const ab=fat.map((f,i)=>f.pago?'':card(f,i)).join(''),pg=fat.filter(f=>f.pago);
- $('i-lista').innerHTML='<h2 class="font-bold text-sm text-slate-500">Em aberto</h2>'+(ab||'<p class="text-sm text-slate-400">Nenhuma fatura em aberto.</p>')+
-  '<h2 class="font-bold text-sm text-slate-500 pt-2">Pagas</h2>'+(pg.length?'<div class="bg-white border border-slate-200 rounded-2xl divide-y divide-slate-100">'+pg.map(f=>`<div class="flex justify-between p-3 text-sm"><span class="font-semibold">${mmaa(f.mesRef)}</span><span>${R(f.totalLiquido)} <span class="text-xs font-semibold bg-emerald-100 text-emerald-700 px-2 py-0.5 rounded ml-1">Pago</span></span></div>`).join('')+'</div>':'<p class="text-sm text-slate-400">Nenhuma fatura paga ainda.</p>');
+   <div class="flex flex-wrap gap-2">
+    ${!f.pago&&f.pix?`<button onclick="pagarInq(${i})" class="flex-1 min-w-[45%] bg-emerald-600 hover:bg-emerald-700 text-white font-semibold text-sm py-2.5 rounded-xl">Pagar com Pix</button>`:''}
+    ${!f.pago&&!inf?`<button onclick="jaPaguei(${i})" class="flex-1 min-w-[45%] border border-slate-300 text-slate-700 font-semibold text-sm py-2.5 rounded-xl">Já paguei</button>`:''}
+    <button onclick="baixarPdfInq(${i})" class="flex-1 min-w-[45%] bg-slate-800 hover:bg-slate-900 text-white font-semibold text-sm py-2.5 rounded-xl"><i class="fa-solid fa-file-pdf"></i> Baixar PDF</button>
+   </div></div>`};
+ const itens=fat.map((f,i)=>({f,i})).filter(x=>(!fs||sit(x.f)===fs)&&(!fano||x.f.mesRef.startsWith(fano)));
+ $('i-lista').innerHTML=itens.length?itens.map(x=>card(x.f,x.i)).join(''):'<p class="text-sm text-slate-400 text-center py-6">Nenhuma fatura encontrada com esse filtro.</p>';
+}
+function baixarPdfInq(i){
+ const d=window.__d,f=window.__fat[i];
+ cfg.inquilino=d.nome||'';cfg.endereco=d.endereco||'';cfg.cep=d.cep||'';cfg.pixNome=d.pixNome||'';cfg.diaVenc=d.diaVenc||10;
+ hist=window.__fat;atual=f;payload=f.pix||'';
+ $('qr').innerHTML='';
+ if(payload&&window.QRCode)new QRCode($('qr'),{text:payload,width:128,height:128,correctLevel:QRCode.CorrectLevel.M});
+ try{const doc=montarPdf();if(doc){doc.save(nomePdf());toast('PDF da fatura baixado.')}}
+ catch(e){console.error(e);alert('Não foi possível gerar o PDF: '+((e&&e.message)||e))}
 }
 function pagarInq(i){modoPagamento(window.__fat[i].pix);$('p-voltar').classList.remove('hidden')}
-async function jaPaguei(i){
- const f=window.__fat[i];
- if(!confirm('Avisar o proprietário que você pagou a fatura de '+mmaa(f.mesRef)+'?'))return;
+function jaPaguei(i){
+ window.__sel=i;const f=window.__fat[i];
+ $('cmp-t').textContent='Avisar pagamento de '+mmaa(f.mesRef);$('cmp-arq').value='';
+ $('cmp').classList.replace('hidden','flex');
+}
+function fecharCmp(){$('cmp').classList.replace('flex','hidden')}
+function lerArquivo(f){
+ return new Promise((res,rej)=>{
+  if(!f)return res(null);
+  if(f.type==='application/pdf'){
+   if(f.size>1500000)return rej('O PDF é grande demais (máximo 1,5 MB). Envie uma foto ou print.');
+   const r=new FileReader();r.onload=()=>res({tipo:f.type,dados:r.result.split(',')[1]});r.onerror=()=>rej('Não consegui ler o arquivo.');r.readAsDataURL(f);return;
+  }
+  if(!f.type.startsWith('image/'))return rej('Envie uma foto, print ou PDF.');
+  const img=new Image(),u=URL.createObjectURL(f);
+  img.onload=()=>{
+   const k=Math.min(1,1400/Math.max(img.width,img.height)),c=document.createElement('canvas');
+   c.width=Math.round(img.width*k);c.height=Math.round(img.height*k);c.getContext('2d').drawImage(img,0,0,c.width,c.height);
+   URL.revokeObjectURL(u);res({tipo:'image/jpeg',dados:c.toDataURL('image/jpeg',0.8).split(',')[1]});
+  };
+  img.onerror=()=>rej('Não consegui ler a imagem.');img.src=u;
+ });
+}
+async function enviarPaguei(){
+ const f=window.__fat[window.__sel],btn=$('cmp-ok');
+ if(!$('cmp-arq').files[0]){toast('Anexe o comprovante de pagamento para enviar o aviso.','error');return}
+ btn.disabled=true;btn.textContent='Enviando...';
  try{
-  const d=await (await fetch(window.__api.url,{method:'POST',headers:{'Content-Type':'text/plain;charset=utf-8'},body:JSON.stringify({t:window.__api.tok,acao:'paguei',mesRef:f.mesRef})})).json();
-  if(d.ok){window.__d.avisos=window.__d.avisos||{};window.__d.avisos[f.mesRef]=new Date().toISOString();desenharInq(window.__d);toast('Aviso enviado. Obrigado!')}
-  else toast('Não foi possível avisar agora.','error');
- }catch(e){toast('Sem conexão. Tente de novo.','error')}
+  const arq=await lerArquivo($('cmp-arq').files[0]);
+  const body={t:window.__api.tok,acao:'paguei',mesRef:f.mesRef};body.arquivo=arq;
+  const d=await (await fetch(window.__api.url,{method:'POST',headers:{'Content-Type':'text/plain;charset=utf-8'},body:JSON.stringify(body)})).json();
+  if(d.ok){fecharCmp();window.__d.avisos=window.__d.avisos||{};window.__d.avisos[f.mesRef]=1;desenharInq(window.__d);toast('Aviso enviado. Obrigado!')}
+  else toast(d.erro==='arquivo'?'Anexe um comprovante válido (foto, print ou PDF de até 1,5 MB).':'Não foi possível avisar agora.','error');
+ }catch(e){toast(typeof e==='string'?e:'Sem conexão. Tente de novo.','error')}
+ btn.disabled=false;btn.textContent='Enviar aviso';
 }
 
 /* Tela de pagamento aberta pelo link da fatura */
@@ -350,6 +449,7 @@ function calcular(e){
  const sub=r2(cons*cfg.tarifa),desc=r2(sub*cfg.desconto/100);
  const old=hist.find(h=>h.mesRef===mesRef);
  atual={id:old?old.id:Date.now(),mesRef,anterior:ant,atual:atu,dataAnterior:dant,dataAtual:datu,consumoKwh:cons,tarifa:cfg.tarifa,percentualDesconto:cfg.desconto,subtotal:sub,valorDesconto:desc,totalLiquido:r2(sub-desc),pago:old?!!old.pago:false};
+ cfg.ultima={mesRef,atual:atu,dataAtual:datu};save();
  mostrar(atual);toast('Fatura calculada.');
 }
 
@@ -393,25 +493,61 @@ function salvarFatura(){
 
 function render(){
  const tb=$('tab');tb.innerHTML='';
- $('vazio').classList.toggle('hidden',hist.length>0);
- hist.forEach(h=>{
-  const tr=document.createElement('tr'),atr=atrasada(h),inf=!h.pago&&avisos[h.mesRef];
+ const fan=$('f-an'),sel=fan.value,anos=[...new Set(hist.map(h=>h.mesRef.slice(0,4)))].sort().reverse();
+ fan.innerHTML='<option value="">Todos</option>'+anos.map(a=>`<option value="${a}">${a}</option>`).join('');fan.value=anos.includes(sel)?sel:'';
+ const fst=$('f-st').value,fme=$('f-me').value,fa=fan.value;
+ const lista=hist.filter(h=>{
+  const sit=h.pago?'paga':(avisos[h.mesRef]?'informou':atrasada(h)?'atrasada':'aberto');
+  return (!fst||sit===fst||(fst==='atrasada'&&atrasada(h)))&&(!fa||h.mesRef.startsWith(fa))&&(!fme||h.mesRef.slice(5)===fme);
+ });
+ $('vazio').classList.toggle('hidden',lista.length>0);
+ $('vazio').textContent=hist.length?'Nenhuma fatura encontrada com esse filtro.':'Nenhum registro ainda. Calcule a primeira leitura acima.';
+ $('f-total').textContent=lista.length+' fatura(s) - total '+R(lista.reduce((t,h)=>t+h.totalLiquido,0))+' - pago '+R(lista.filter(h=>h.pago).reduce((t,h)=>t+h.totalLiquido,0))+' - a receber '+R(lista.filter(h=>!h.pago).reduce((t,h)=>t+h.totalLiquido,0));
+ lista.forEach(h=>{
+  const tr=document.createElement('tr'),atr=atrasada(h),inf=!h.pago&&avisos[h.mesRef],cu=(inf&&avisos[h.mesRef].url)||h.comprovante||'';
   tr.innerHTML=`<td class="py-2.5 px-2 font-semibold">${mmaa(h.mesRef)}</td>
   <td class="px-2 font-mono text-xs text-slate-500">${h.anterior} → ${h.atual}<br><span class="text-[10px] text-slate-400">${dmy(h.dataAnterior)||'--'} → ${dmy(h.dataAtual)||'--'}</span></td>
   <td class="px-2">${h.consumoKwh.toFixed(1)} kWh</td>
   <td class="px-2 font-bold text-emerald-600">${R(h.totalLiquido)}</td>
-  <td class="px-2"><button onclick="alternarPago(${h.id})" class="text-xs font-semibold px-2 py-1 rounded ${h.pago?'bg-emerald-100 text-emerald-700':atr?'bg-rose-100 text-rose-700':'bg-amber-100 text-amber-700'}">${h.pago?'Pago':atr?'Atrasado':'Pendente'}</button>${inf?'<span class="block text-[10px] text-sky-600 mt-0.5">Inquilino avisou que pagou. Toque acima p/ confirmar</span>':''}</td>
-  <td class="px-2 text-right whitespace-nowrap">${h.pago?'':`<button onclick="cobrar(${h.id})" class="text-xs font-semibold text-sky-700 bg-sky-50 px-2 py-1 rounded mr-1"><i class="fa-regular fa-bell"></i> Notificar</button>`}<button onclick="ver(${h.id})" class="text-xs font-semibold text-emerald-700 bg-emerald-50 px-2 py-1 rounded">Ver</button>
+  <td class="px-2"><button onclick="alternarPago(${h.id})" class="text-xs font-semibold px-2 py-1 rounded ${h.pago?'bg-emerald-100 text-emerald-700':inf?'bg-sky-100 text-sky-700':atr?'bg-rose-100 text-rose-700':'bg-amber-100 text-amber-700'}">${h.pago?'Pago':inf?'Informou pgto.':atr?'Atrasado':'Pendente'}</button>${inf?`<div class="mt-1 flex flex-wrap gap-1"><button onclick="confirmarPagamento(${h.id})" class="text-[11px] font-bold bg-emerald-600 hover:bg-emerald-700 text-white px-2 py-1 rounded">Confirmar pagamento</button><button onclick="naoRecebi(${h.id})" class="text-[11px] font-semibold bg-slate-100 text-slate-600 px-2 py-1 rounded">Não recebi</button></div>`:''}${/^https:\/\/drive\.google\.com\//.test(cu)?`<a href="${cu}" target="_blank" rel="noopener" class="block text-[11px] font-semibold text-sky-700 underline mt-1">Ver comprovante</a>`:''}</td>
+  <td class="px-2 text-right whitespace-nowrap">${h.pago?'':`<button onclick="cobrar(${h.id})" class="text-xs font-semibold text-sky-700 bg-sky-50 px-2 py-1 rounded mr-1"><i class="fa-regular fa-bell"></i> Notificar</button>`}<button onclick="pdfFatura(${h.id})" class="text-xs font-semibold text-slate-700 bg-slate-100 px-2 py-1 rounded mr-1"><i class="fa-solid fa-file-pdf text-rose-500"></i> PDF</button><button onclick="ver(${h.id})" class="text-xs font-semibold text-emerald-700 bg-emerald-50 px-2 py-1 rounded">Ver</button>
   <button onclick="excluir(${h.id})" class="text-xs font-semibold text-rose-600 bg-rose-50 px-2 py-1 rounded ml-1">Excluir</button></td>`;
   tb.appendChild(tr);
  });
  const pend=hist.filter(h=>!h.pago).reduce((s,h)=>s+h.totalLiquido,0);
+ const infs=hist.filter(h=>!h.pago&&avisos[h.mesRef]);
+ $('aviso-pg').classList.toggle('hidden',!infs.length);
+ $('aviso-pg').textContent=infs.length?'O inquilino avisou que pagou: '+infs.map(h=>mmaa(h.mesRef)).join(', ')+'. Confira no seu banco e confirme abaixo.':'';
  const natr=hist.filter(atrasada).length;
  $('pendente').textContent=(pend>0?'A receber: '+R(pend):'')+(natr?' - '+natr+' em atraso':'');
  $('pendente').className='text-xs font-semibold text-amber-600';
  const u=hist.slice(0,12).reverse(),mx=Math.max(...u.map(h=>h.consumoKwh),1);
  $('grafico').classList.toggle('hidden',u.length<2);
  $('barras').innerHTML=u.map(h=>`<div class="flex-1 flex flex-col items-center justify-end h-full" title="${mmaa(h.mesRef)}: ${h.consumoKwh.toFixed(1)} kWh"><div class="w-full bg-emerald-400 rounded-t" style="height:${Math.max(h.consumoKwh/mx*80,3)}%"></div><span class="text-[9px] text-slate-400 mt-0.5">${h.mesRef.slice(5)}</span></div>`).join('');
+}
+function avisoScript(acao,mesRef,extra){
+ if(!sync.url)return;
+ fetch(sync.url,{method:'POST',headers:{'Content-Type':'text/plain;charset=utf-8'},body:JSON.stringify(Object.assign({senha:sync.senha,acao,mesRef},extra||{}))}).catch(()=>{});
+}
+function confirmarPagamento(id){
+ const h=hist.find(x=>x.id===id);if(!h)return;
+ const av=avisos[h.mesRef];if(av&&av.url)h.comprovante=av.url;
+ h.pago=true;save();delete avisos[h.mesRef];render();
+ avisoScript('limparAviso',h.mesRef,{confirmado:true});
+ toast('Pagamento confirmado. O inquilino foi avisado.');
+}
+function naoRecebi(id){
+ const h=hist.find(x=>x.id===id);if(!h)return;
+ if(!confirm('Marcar que você ainda NÃO recebeu o pagamento de '+mmaa(h.mesRef)+'? O aviso do inquilino será removido.'))return;
+ delete avisos[h.mesRef];render();avisoScript('limparAviso',h.mesRef);
+ toast('Aviso removido. A fatura continua em aberto.');
+}
+function limparFiltros(){$('f-st').value='';$('f-an').value='';$('f-me').value='';render()}
+function pdfFatura(id){
+ const h=hist.find(x=>x.id===id);if(!h)return;
+ atual=h;payload=h.pix||'';$('qr').innerHTML='';
+ if(payload&&window.QRCode)new QRCode($('qr'),{text:payload,width:128,height:128,correctLevel:QRCode.CorrectLevel.M});
+ try{const d=montarPdf();if(d)d.save(nomePdf())}catch(e){console.error(e);alert('Não foi possível gerar o PDF: '+((e&&e.message)||e))}
 }
 function alternarPago(id){const h=hist.find(x=>x.id===id);if(h){h.pago=!h.pago;save();render()}}
 function ver(id){const h=hist.find(x=>x.id===id);if(h){atual=h;mostrar(h)}}
@@ -458,7 +594,11 @@ async function copiar(t,msg){
 function montarPdf(){
  if(!atual)return null;
  if(!window.jspdf){toast('A biblioteca de PDF não carregou. Verifique a conexão.','error');return null}
- const c=atual,d=new window.jspdf.jsPDF({unit:'mm',format:'a4'}),W=210,M=16,CW=W-M*2;
+ const c=Object.assign({},atual),d=new window.jspdf.jsPDF({unit:'mm',format:'a4'}),W=210,M=16,CW=W-M*2;
+ if(c.tarifa==null&&c.subtotal!=null&&c.consumoKwh)c.tarifa=c.subtotal/c.consumoKwh;
+ if(c.subtotal==null&&c.valorDesconto!=null)c.subtotal=c.totalLiquido+c.valorDesconto;
+ if(c.valorDesconto==null&&c.subtotal!=null)c.valorDesconto=c.subtotal-c.totalLiquido;
+ if(c.percentualDesconto==null&&c.subtotal)c.percentualDesconto=Math.round((c.valorDesconto/c.subtotal)*1000)/10;
  const G=[5,150,105],GD=[4,120,87],GL=[236,253,245],T=[30,41,59],S=[100,116,139],L=[226,232,240],Z=[248,250,252],B=[255,255,255];
  const txt=(s,x,y,o)=>d.text(String(s),x,y,o);
  const f=(st,sz,col)=>{d.setFont('helvetica',st);d.setFontSize(sz);d.setTextColor(col[0],col[1],col[2])};
@@ -574,7 +714,7 @@ function salvarCfg(){
  if(cfg.onesignalAppId&&!cfg.pushDono)cfg.pushDono=gerarToken();
  if(/^https?:/.test(location.protocol))cfg.siteUrl=location.href.split(/[?#]/)[0];
  if(cfg.onesignalAppId&&cfg.pushDono)iniciarPush(cfg.onesignalAppId,'dono-'+cfg.pushDono);
- if(mudou&&novo){gravarLocal();puxar()}else save();
+ if(mudou&&novo){gravarLocal();puxar().then(()=>save())}else save();
  fecharCfg();toast('Configurações salvas. Faturas já salvas mantêm a tarifa original.');
  if(atual)mostrar(atual);
 }
