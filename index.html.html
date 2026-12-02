@@ -275,19 +275,33 @@ function iniciarPush(appId,ext){
  }
  if(ext)window.OneSignalDeferred.push(async O=>{try{await O.login(ext)}catch(e){console.error(e)}});
 }
+async function diagnosticoPush(){
+ const base=location.pathname.replace(/[^/]*$/,'');
+ if(window.__osErro)return window.__osErro;
+ try{const r=await fetch(base+'push/OneSignalSDKWorker.js',{cache:'no-store'});if(!r.ok)return 'o arquivo push/OneSignalSDKWorker.js não está no GitHub (erro '+r.status+'). Suba a pasta "push" com esse arquivo dentro.'}
+ catch(e){return 'não consegui conferir o arquivo push/OneSignalSDKWorker.js.'}
+ if(!('serviceWorker' in navigator))return 'este navegador não permite avisos neste modo (tente o Chrome).';
+ if(window.Notification&&Notification.permission==='denied')return 'as notificações estão bloqueadas para este site no navegador. Toque no cadeado ao lado do endereço > Permissões > Notificações > Permitir.';
+ return 'o OneSignal não iniciou. Confira no OneSignal se o Site URL é exatamente https://arymorais-rocha.github.io e a plataforma é Custom Code. Se usa bloqueador de anúncios ou navegação privada, desative.';
+}
 async function ativarPush(){
+ if(!window.__os){
+  toast('Iniciando os avisos...');
+  for(let k=0;k<20&&!window.__os&&!window.__osErro;k++)await new Promise(r=>setTimeout(r,500));
+ }
  const O=window.__os;
- if(!O){toast(window.__osErro?'Erro nos avisos: '+window.__osErro:'Carregando os avisos... toque de novo em alguns segundos.','error');return}
+ if(!O){const m=await diagnosticoPush();toast('Avisos: '+m,'error');console.error('OneSignal:',m);alert('Não foi possível ativar os avisos.\n\nMotivo: '+m);return}
  try{
-  if(!O.Notifications.isPushSupported()){toast('Este navegador não aceita avisos. No iPhone, adicione o site à tela inicial (Compartilhar > Adicionar à Tela de Início) e abra por lá.','error');return}
+  if(!O.Notifications.isPushSupported()){alert('Este navegador não aceita avisos. No iPhone, adicione o site à tela inicial (Compartilhar > Adicionar à Tela de Início) e abra por lá.');return}
   await O.Notifications.requestPermission();
-  if(O.Notifications.permission)toast('Avisos ativados neste aparelho!');else toast('Permissão negada. Libere nas configurações do navegador.','error');
- }catch(e){toast('Não foi possível ativar os avisos.','error')}
+  if(O.Notifications.permission){try{await O.User.PushSubscription.optIn()}catch(e){}toast('Avisos ativados neste aparelho!')}
+  else alert('A permissão foi negada. Toque no cadeado ao lado do endereço > Permissões > Notificações > Permitir.');
+ }catch(e){alert('Não foi possível ativar os avisos: '+((e&&e.message)||e))}
 }
 function ativarPushDono(){
  const id=$('c-os').value.trim();
  if(!id){toast('Cole o App ID do OneSignal.','error');return}
- if(!window.__os){cfg.onesignalAppId=id;if(!cfg.pushDono)cfg.pushDono=gerarToken();iniciarPush(id,'dono-'+cfg.pushDono);toast('Carregando... toque em Ativar de novo em alguns segundos. Depois toque em Salvar.');return}
+ cfg.onesignalAppId=id;if(!cfg.pushDono)cfg.pushDono=gerarToken();iniciarPush(id,'dono-'+cfg.pushDono);
  ativarPush();
 }
 
