@@ -14,7 +14,7 @@
 <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
 <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet">
 <script>tailwind.config={theme:{extend:{fontFamily:{sans:['Inter','sans-serif']}}}}</script>
-<style>.inp{width:100%;background:#f8fafc;border:1px solid #cbd5e1;border-radius:.75rem;padding:.625rem .875rem;font-size:.875rem}.inp:focus{outline:2px solid #10b981;background:#fff}.lb{display:block;font-size:.75rem;font-weight:600;color:#64748b;margin-bottom:.25rem}</style>
+<style>.inp{width:100%;background:#f8fafc;border:1px solid #cbd5e1;border-radius:.75rem;padding:.625rem .875rem;font-size:.875rem}.inp:focus{outline:2px solid #10b981;background:#fff}#qr img,#qr canvas{width:150px!important;height:150px!important}.lb{display:block;font-size:.75rem;font-weight:600;color:#64748b;margin-bottom:.25rem}</style>
 </head>
 <body class="bg-slate-50 text-slate-800 h-full flex flex-col">
 <header class="bg-emerald-600 text-white shadow-md">
@@ -115,7 +115,7 @@
  </section>
 </main>
 
-<footer class="text-center py-4 text-xs text-slate-400 border-t border-slate-200 bg-white"><span class="block text-[10px] text-slate-400">Versão 02/12 - 18:45</span><span id="sync-st">Os dados ficam só neste navegador. Faça backup de vez em quando.</span></footer>
+<footer class="text-center py-4 text-xs text-slate-400 border-t border-slate-200 bg-white"><span class="block text-[10px] text-slate-400">Versão 03/12 - 16:50</span><span id="sync-st">Os dados ficam só neste navegador. Faça backup de vez em quando.</span></footer>
 
 <div id="inq" class="hidden fixed inset-0 z-[55] bg-slate-50 overflow-y-auto">
  <div class="max-w-md mx-auto p-5 space-y-4">
@@ -132,7 +132,7 @@
    <button onclick="baixarSelecionada()" class="shrink-0 bg-slate-800 hover:bg-slate-900 text-white font-semibold text-sm px-4 rounded-xl"><i class="fa-solid fa-file-pdf"></i> Baixar</button></div>
   </div>
   <div id="i-lista" class="space-y-3"></div>
-  <p class="text-[10px] text-slate-400 text-center pt-2">Versão 02/12 - 18:45</p>
+  <p class="text-[10px] text-slate-400 text-center pt-2">Versão 03/12 - 16:50</p>
  </div>
 </div>
 
@@ -225,7 +225,7 @@ function copiarLinkInq(){
 
 window.onload=()=>{const q=new URLSearchParams(location.search).get('pix');if(q){modoPagamento(q);return}
 const ps=new URLSearchParams(location.search);if(ps.get('t')&&ps.get('s')){modoInquilino(ps.get('s'),ps.get('t'));return}
-load();puxar();if(cfg.onesignalAppId&&cfg.pushDono)iniciarPush(cfg.onesignalAppId,'dono-'+cfg.pushDono);const h=new Date();let mp=h.getFullYear()+'-'+String(h.getMonth()+1).padStart(2,'0');const ult=[hist[0]&&hist[0].mesRef,cfg.ultima&&cfg.ultima.mesRef].filter(Boolean).sort().pop();if(ult&&ult>=mp){const [y,m]=ult.split('-').map(Number);mp=new Date(y,m,1).getFullYear()+'-'+String(new Date(y,m,1).getMonth()+1).padStart(2,'0')}$('mes').value=mp;$('datu').value=new Date(h.getTime()-h.getTimezoneOffset()*60000).toISOString().slice(0,10);sugerirAnterior();render()};
+load();garantirPix();puxar();if(cfg.onesignalAppId&&cfg.pushDono)iniciarPush(cfg.onesignalAppId,'dono-'+cfg.pushDono);const h=new Date();let mp=h.getFullYear()+'-'+String(h.getMonth()+1).padStart(2,'0');const ult=[hist[0]&&hist[0].mesRef,cfg.ultima&&cfg.ultima.mesRef].filter(Boolean).sort().pop();if(ult&&ult>=mp){const [y,m]=ult.split('-').map(Number);mp=new Date(y,m,1).getFullYear()+'-'+String(new Date(y,m,1).getMonth()+1).padStart(2,'0')}$('mes').value=mp;$('datu').value=new Date(h.getTime()-h.getTimezoneOffset()*60000).toISOString().slice(0,10);sugerirAnterior();render()};
 
 function load(){
  try{Object.assign(cfg,JSON.parse(localStorage.getItem(K.c+'_bkp'))||{});Object.assign(cfg,JSON.parse(localStorage.getItem(K.c))||{})}catch(e){}
@@ -239,19 +239,28 @@ function gravarLocal(){
  try{localStorage.setItem(K.c,JSON.stringify(cfg));localStorage.setItem(K.h,JSON.stringify(hist));localStorage.setItem(K.t,ts)}
  catch(e){toast('Não foi possível salvar neste navegador.','error')}
 }
-function save(){ts=Date.now();gravarLocal();enviar()}
+function save(){ts=Date.now();gravarLocal();return enviar()}
+const pixOk=()=>!!((cfg.pixChave||'').trim()&&(cfg.pixNome||'').trim()&&(cfg.pixCidade||'').trim());
+/* Preenche o Pix das faturas em aberto que foram salvas sem ele (ex.: chave ainda não cadastrada) */
+function garantirPix(){
+ if(cfg.mpAtivo||!pixOk())return false;
+ let mudou=false;
+ hist.forEach(h=>{if(!h.pix&&!h.pago){h.pix=gerarPix(h.totalLiquido,'ENERGIA'+h.mesRef.replace('-',''));mudou=true}});
+ if(mudou){ts=Date.now();gravarLocal();enviar();render();toast('Pix gerado para as faturas que estavam sem QR Code.')}
+ return mudou;
+}
 
 /* Sincronização (Google Planilhas + Apps Script) */
 function setStatus(m,erro){const e=$('sync-st');if(e){e.textContent=m;e.className=erro?'text-rose-500':''}}
 function msgErro(e){return e instanceof SyntaxError?'O link respondeu algo inesperado. Use o link /exec da implantação.':'Não consegui acessar a sincronização (sem internet ou acesso bloqueado). Confira se o link termina em /exec e se o acesso está como "Qualquer pessoa".'}
 async function enviar(){
- if(!sync.url)return;
+ if(!sync.url)return false;
  try{
   const r=await fetch(sync.url,{method:'POST',headers:{'Content-Type':'text/plain;charset=utf-8'},body:JSON.stringify({senha:sync.senha,cfg,hist,ts})});
   const d=await r.json();
-  if(d.erro){setStatus('Senha da sincronização incorreta.',1);return}
-  setStatus('Sincronizado com a nuvem.');
- }catch(e){console.error(e);setStatus(msgErro(e)+' Salvo só neste aparelho.',1)}
+  if(d.erro){setStatus('Senha da sincronização incorreta.',1);return false}
+  setStatus('Sincronizado com a nuvem.');return true;
+ }catch(e){console.error(e);setStatus(msgErro(e)+' Salvo só neste aparelho.',1);return false}
 }
 async function puxar(){
  if(!sync.url)return;
@@ -270,6 +279,7 @@ async function puxar(){
   }else if(!d.ts||ts>d.ts){ts=ts||Date.now();gravarLocal();enviar()}
   else setStatus('Sincronizado com a nuvem.');
  }catch(e){console.error(e);setStatus(msgErro(e),1)}
+ garantirPix();
 }
 document.addEventListener('visibilitychange',()=>{if(!document.hidden&&sync.url)puxar()});
 
@@ -387,7 +397,7 @@ function baixarPdfInq(i){
  cfg.inquilino=d.nome||'';cfg.endereco=d.endereco||'';cfg.cep=d.cep||'';cfg.pixNome=d.pixNome||'';cfg.diaVenc=d.diaVenc||10;
  hist=window.__fat;atual=f;payload=f.pix||'';
  $('qr').innerHTML='';
- if(payload&&window.QRCode)new QRCode($('qr'),{text:payload,width:128,height:128,correctLevel:QRCode.CorrectLevel.M});
+ if(payload&&window.QRCode)new QRCode($('qr'),{text:payload,width:256,height:256,correctLevel:QRCode.CorrectLevel.M});
  try{const doc=montarPdf();if(doc){doc.save(nomePdf());toast('PDF da fatura baixado.')}}
  catch(e){console.error(e);alert('Não foi possível gerar o PDF: '+((e&&e.message)||e))}
 }
@@ -494,13 +504,14 @@ $('f-venc').textContent=vencimento(c.mesRef);
  if(ok){
   payload=gerarPix(c.totalLiquido,'ENERGIA'+c.mesRef.replace('-',''));
   $('pix-code').textContent=payload;
-  if(window.QRCode)new QRCode($('qr'),{text:payload,width:128,height:128,correctLevel:QRCode.CorrectLevel.M});
+  if(window.QRCode)new QRCode($('qr'),{text:payload,width:256,height:256,correctLevel:QRCode.CorrectLevel.M});
  }
  $('fatura').scrollIntoView({behavior:'smooth'});
 }
 
 function salvarFatura(){
  if(!atual)return;
+ if(!pixOk()){alert('Atenção: a chave Pix, o nome do recebedor e a cidade não estão cadastrados. A fatura será salva SEM QR Code. Cadastre em Configurações: o app preenche o Pix das faturas salvas assim que você salvar os dados.')}
  atual.pix=payload||'';
  const i=hist.findIndex(h=>h.mesRef===atual.mesRef);
  if(i>=0)hist[i]=atual;else hist.push(atual);
@@ -563,7 +574,7 @@ function limparFiltros(){$('f-st').value='';$('f-an').value='';$('f-me').value='
 function pdfFatura(id){
  const h=hist.find(x=>x.id===id);if(!h)return;
  atual=h;payload=h.pix||'';$('qr').innerHTML='';
- if(payload&&window.QRCode)new QRCode($('qr'),{text:payload,width:128,height:128,correctLevel:QRCode.CorrectLevel.M});
+ if(payload&&window.QRCode)new QRCode($('qr'),{text:payload,width:256,height:256,correctLevel:QRCode.CorrectLevel.M});
  try{const d=montarPdf();if(d)d.save(nomePdf())}catch(e){console.error(e);alert('Não foi possível gerar o PDF: '+((e&&e.message)||e))}
 }
 function alternarPago(id){const h=hist.find(x=>x.id===id);if(h){h.pago=!h.pago;save();render()}}
@@ -731,7 +742,7 @@ function salvarCfg(){
  if(cfg.onesignalAppId&&!cfg.pushDono)cfg.pushDono=gerarToken();
  if(/^https?:/.test(location.protocol))cfg.siteUrl=location.href.split(/[?#]/)[0];
  if(cfg.onesignalAppId&&cfg.pushDono)iniciarPush(cfg.onesignalAppId,'dono-'+cfg.pushDono);
- if(mudou&&novo){gravarLocal();puxar().then(()=>save())}else save();
+ if(mudou&&novo){gravarLocal();puxar().then(()=>save())}else{save();garantirPix()}
  fecharCfg();toast('Configurações salvas. Faturas já salvas mantêm a tarifa original.');
  if(atual)mostrar(atual);
 }
