@@ -57,7 +57,7 @@
    <button type="button" onclick="lembrarLeitura()" class="text-xs font-semibold text-sky-700 bg-sky-50 hover:bg-sky-100 px-3 py-2 rounded-lg"><i class="fa-regular fa-bell"></i> Pedir a foto agora</button>
   </div>
   <p id="leit-st" class="text-sm font-medium mb-3 text-slate-500"></p>
-  <div id="leit-lista" class="grid grid-cols-2 sm:grid-cols-3 gap-3"></div>
+  <details ontoggle="if(this.open)carregarFotos(this.querySelector('[data-fotos]'))"><summary id="leit-sum" class="cursor-pointer text-sm font-semibold text-emerald-700 py-1">Ver fotos enviadas</summary><div id="leit-lista" data-fotos class="mt-2 divide-y divide-slate-100"></div></details>
   <p class="text-[11px] text-slate-400 mt-3">Mostra os últimos 6 meses. Todas as fotos ficam guardadas na pasta "Leituras Energia" do seu Google Drive.</p>
  </section>
 
@@ -125,7 +125,7 @@
  </section>
 </main>
 
-<footer class="text-center py-4 text-xs text-slate-400 border-t border-slate-200 bg-white"><span class="block text-[10px] text-slate-400">Versão 03/12 - 18:40</span><span id="sync-st">Os dados ficam só neste navegador. Faça backup de vez em quando.</span></footer>
+<footer class="text-center py-4 text-xs text-slate-400 border-t border-slate-200 bg-white"><span class="block text-[10px] text-slate-400">Versão 03/12 - 19:10</span><span id="sync-st">Os dados ficam só neste navegador. Faça backup de vez em quando.</span></footer>
 
 <div id="inq" class="hidden fixed inset-0 z-[55] bg-slate-50 overflow-y-auto">
  <div class="max-w-md mx-auto p-5 space-y-4">
@@ -138,7 +138,7 @@
     <label class="flex-1 text-center bg-emerald-600 hover:bg-emerald-700 text-white font-semibold text-sm py-2.5 rounded-xl cursor-pointer"><i class="fa-solid fa-camera"></i> Tirar foto<input type="file" accept="image/*" capture="environment" class="hidden" onchange="escolherFoto(this)"></label>
     <label class="flex-1 text-center border border-slate-300 text-slate-700 font-semibold text-sm py-2.5 rounded-xl cursor-pointer">Da galeria<input type="file" accept="image/*" class="hidden" onchange="escolherFoto(this)"></label>
    </div>
-   <div><p class="text-[11px] text-slate-400 mb-1">Fotos enviadas (últimos 6 meses)</p><div id="i-leit-lista" class="grid grid-cols-3 gap-2"></div></div>
+   <details ontoggle="if(this.open)carregarFotos(this.querySelector('[data-fotos]'))"><summary id="i-leit-sum" class="cursor-pointer text-sm font-semibold text-emerald-700 py-1">Ver fotos enviadas</summary><div id="i-leit-lista" data-fotos class="mt-2 divide-y divide-slate-100"></div></details>
   </div>
   <div id="i-resumo" class="grid grid-cols-3 gap-2"></div>
   <div class="bg-white border border-slate-200 rounded-2xl p-3 grid grid-cols-2 gap-2">
@@ -151,7 +151,7 @@
    <button onclick="baixarSelecionada()" class="shrink-0 bg-slate-800 hover:bg-slate-900 text-white font-semibold text-sm px-4 rounded-xl"><i class="fa-solid fa-file-pdf"></i> Baixar</button></div>
   </div>
   <div id="i-lista" class="space-y-3"></div>
-  <p class="text-[10px] text-slate-400 text-center pt-2">Versão 03/12 - 18:40</p>
+  <p class="text-[10px] text-slate-400 text-center pt-2">Versão 03/12 - 19:10</p>
  </div>
 </div>
 
@@ -486,12 +486,17 @@ function buscarFoto(id,url){
  return fetch(url).then(r=>r.json()).then(d=>{if(!d.dados)throw 0;return fotos[id]='data:'+d.tipo+';base64,'+d.dados});
 }
 function desenharFotos(el,lista,urlFn,dono){
- const l=ult6(lista||[]);
- el.innerHTML=l.length?l.map(x=>`<div class="border border-slate-200 rounded-xl overflow-hidden bg-white">
-  <button type="button" onclick="zoomFoto('${x.id}')" class="block w-full ${dono?'h-32':'h-20'} bg-slate-100 text-slate-300"><img data-f="${x.id}" alt="" class="w-full ${dono?'h-32':'h-20'} object-cover"></button>
-  <div class="p-2 text-[11px] leading-tight text-slate-600"><b class="text-slate-800">${new Date(x.quando).toLocaleDateString('pt-BR')}</b> ${new Date(x.quando).toLocaleTimeString('pt-BR',{hour:'2-digit',minute:'2-digit'})}${x.leitura!=null?'<br>Relógio: <b>'+x.leitura+' kWh</b>':''}
-  ${dono?`<button type="button" onclick="usarLeitura('${x.id}')" class="mt-1.5 w-full bg-emerald-50 hover:bg-emerald-100 text-emerald-700 font-semibold rounded-lg py-1.5">Usar na nova leitura</button>`:''}</div></div>`).join(''):'<p class="text-xs text-slate-400 col-span-full">Nenhuma foto enviada ainda.</p>';
- l.forEach(x=>{const im=el.querySelector('img[data-f="'+x.id+'"]');buscarFoto(x.id,urlFn(x.id)).then(u=>{if(im)im.src=u}).catch(()=>{if(im)im.alt='sem prévia'})});
+ const l=ult6(lista||[]),sum=el.parentNode.querySelector('summary');
+ if(sum)sum.textContent=l.length?'Ver fotos enviadas ('+l.length+')':'Nenhuma foto enviada ainda';
+ el._l=l;el._u=urlFn;
+ el.innerHTML=l.map(x=>`<div class="flex items-center gap-3 py-2">
+  <button type="button" onclick="zoomFoto('${x.id}')" class="shrink-0 w-11 h-11 rounded-lg bg-slate-100 overflow-hidden"><img data-f="${x.id}" alt="" class="w-11 h-11 object-cover"></button>
+  <div class="flex-1 text-xs text-slate-600 leading-tight"><b class="text-slate-800">${new Date(x.quando).toLocaleDateString('pt-BR')}</b> ${new Date(x.quando).toLocaleTimeString('pt-BR',{hour:'2-digit',minute:'2-digit'})}${x.leitura!=null?'<br>Relógio: <b>'+x.leitura+' kWh</b>':''}</div>
+  ${dono?`<button type="button" onclick="usarLeitura('${x.id}')" class="shrink-0 text-xs bg-emerald-50 hover:bg-emerald-100 text-emerald-700 font-semibold rounded-lg px-2.5 py-1.5">Usar</button>`:''}</div>`).join('');
+ if(el.parentNode.open)carregarFotos(el);
+}
+function carregarFotos(el){   // baixa as miniaturas só quando a lista é aberta
+ (el._l||[]).forEach(x=>{const im=el.querySelector('img[data-f="'+x.id+'"]');if(!im||im.src)return;buscarFoto(x.id,el._u(x.id)).then(u=>{im.src=u}).catch(()=>{im.alt='sem prévia'})});
 }
 function zoomFoto(id){if(!fotos[id])return;$('zoom-img').src=fotos[id];$('zoom').classList.replace('hidden','flex')}
 function desenharLeituras(){
