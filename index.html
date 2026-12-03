@@ -51,6 +51,16 @@
   </form>
  </section>
 
+ <section id="leit" class="bg-white rounded-2xl shadow-sm border border-slate-200 p-5">
+  <div class="flex flex-wrap justify-between items-center gap-2 mb-3">
+   <h2 class="font-bold"><i class="fa-solid fa-camera text-emerald-600"></i> Fotos do relógio (enviadas pelo inquilino)</h2>
+   <button type="button" onclick="lembrarLeitura()" class="text-xs font-semibold text-sky-700 bg-sky-50 hover:bg-sky-100 px-3 py-2 rounded-lg"><i class="fa-regular fa-bell"></i> Pedir a foto agora</button>
+  </div>
+  <p id="leit-st" class="text-sm font-medium mb-3 text-slate-500"></p>
+  <div id="leit-lista" class="grid grid-cols-2 sm:grid-cols-3 gap-3"></div>
+  <p class="text-[11px] text-slate-400 mt-3">Mostra os últimos 6 meses. Todas as fotos ficam guardadas na pasta "Leituras Energia" do seu Google Drive.</p>
+ </section>
+
  <section id="fatura" class="hidden bg-white rounded-2xl shadow-md border border-emerald-200 overflow-hidden">
   <div class="bg-emerald-50 border-b border-emerald-100 p-4 flex justify-between items-center gap-3">
    <div><span class="bg-emerald-200/70 text-emerald-800 text-xs font-bold px-2.5 py-1 rounded-full">Fatura calculada</span>
@@ -115,12 +125,21 @@
  </section>
 </main>
 
-<footer class="text-center py-4 text-xs text-slate-400 border-t border-slate-200 bg-white"><span class="block text-[10px] text-slate-400">Versão 03/12 - 16:50</span><span id="sync-st">Os dados ficam só neste navegador. Faça backup de vez em quando.</span></footer>
+<footer class="text-center py-4 text-xs text-slate-400 border-t border-slate-200 bg-white"><span class="block text-[10px] text-slate-400">Versão 03/12 - 18:10</span><span id="sync-st">Os dados ficam só neste navegador. Faça backup de vez em quando.</span></footer>
 
 <div id="inq" class="hidden fixed inset-0 z-[55] bg-slate-50 overflow-y-auto">
  <div class="max-w-md mx-auto p-5 space-y-4">
   <div class="bg-emerald-600 text-white rounded-2xl p-5"><p class="text-sm text-emerald-100">Faturas de energia</p><p id="i-nome" class="text-xl font-bold mt-1">Carregando...</p></div>
   <button id="i-push" onclick="ativarPush()" class="hidden w-full bg-sky-600 hover:bg-sky-700 text-white font-semibold text-sm py-3 rounded-xl"><i class="fa-regular fa-bell"></i> Ativar avisos de fatura neste aparelho</button>
+  <div id="i-leit" class="bg-white border border-slate-200 rounded-2xl p-4 space-y-3">
+   <p class="font-bold text-sm"><i class="fa-solid fa-camera text-emerald-600"></i> Foto do relógio de energia</p>
+   <p id="i-leit-st" class="text-sm"></p>
+   <div class="flex gap-2">
+    <label class="flex-1 text-center bg-emerald-600 hover:bg-emerald-700 text-white font-semibold text-sm py-2.5 rounded-xl cursor-pointer"><i class="fa-solid fa-camera"></i> Tirar foto<input type="file" accept="image/*" capture="environment" class="hidden" onchange="escolherFoto(this)"></label>
+    <label class="flex-1 text-center border border-slate-300 text-slate-700 font-semibold text-sm py-2.5 rounded-xl cursor-pointer">Da galeria<input type="file" accept="image/*" class="hidden" onchange="escolherFoto(this)"></label>
+   </div>
+   <div><p class="text-[11px] text-slate-400 mb-1">Fotos enviadas (últimos 6 meses)</p><div id="i-leit-lista" class="grid grid-cols-3 gap-2"></div></div>
+  </div>
   <div id="i-resumo" class="grid grid-cols-3 gap-2"></div>
   <div class="bg-white border border-slate-200 rounded-2xl p-3 grid grid-cols-2 gap-2">
    <div><label class="lb">Situação</label><select id="i-fs" onchange="desenharInq(window.__d)" class="inp"><option value="">Todas</option><option value="aberto">Em aberto</option><option value="atrasada">Atrasadas</option><option value="paga">Pagas</option></select></div>
@@ -132,9 +151,24 @@
    <button onclick="baixarSelecionada()" class="shrink-0 bg-slate-800 hover:bg-slate-900 text-white font-semibold text-sm px-4 rounded-xl"><i class="fa-solid fa-file-pdf"></i> Baixar</button></div>
   </div>
   <div id="i-lista" class="space-y-3"></div>
-  <p class="text-[10px] text-slate-400 text-center pt-2">Versão 03/12 - 16:50</p>
+  <p class="text-[10px] text-slate-400 text-center pt-2">Versão 03/12 - 18:10</p>
  </div>
 </div>
+
+<div id="lei" class="hidden fixed inset-0 z-[65] bg-slate-900/60 items-end sm:items-center justify-center p-4">
+ <div class="bg-white rounded-2xl w-full max-w-md p-5 space-y-3 max-h-[95vh] overflow-y-auto">
+  <h3 class="font-bold">Enviar foto do relógio</h3>
+  <img id="lei-img" alt="Foto do relógio" class="w-full rounded-xl border border-slate-200 max-h-72 object-contain bg-slate-100">
+  <p class="text-xs text-slate-500">A data e a hora do envio ficam gravadas na foto. Confira se os números do relógio estão legíveis.</p>
+  <div><label class="lb">Número que aparece no relógio (kWh) - opcional</label><input id="lei-num" type="number" step="0.1" min="0" inputmode="decimal" class="inp"></div>
+  <div class="flex gap-2">
+   <button onclick="fecharLei()" class="flex-1 border border-slate-300 text-slate-700 font-semibold text-sm py-2.5 rounded-xl">Cancelar</button>
+   <button id="lei-ok" onclick="enviarFoto()" class="flex-1 bg-emerald-600 hover:bg-emerald-700 text-white font-semibold text-sm py-2.5 rounded-xl">Enviar foto</button>
+  </div>
+ </div>
+</div>
+
+<div id="zoom" onclick="this.classList.replace('flex','hidden')" class="hidden fixed inset-0 z-[66] bg-black/90 items-center justify-center p-3"><img id="zoom-img" alt="Foto do relógio" class="max-w-full max-h-full rounded-lg"></div>
 
 <div id="cmp" class="hidden fixed inset-0 z-[65] bg-slate-900/60 items-end sm:items-center justify-center p-4">
  <div class="bg-white rounded-2xl w-full max-w-md p-5 space-y-4">
@@ -171,6 +205,10 @@
    <div><label class="lb">Desconto (%)</label><input type="number" step="0.5" id="c-desc" class="inp"></div>
    <div><label class="lb">Vence dia</label><input type="number" min="1" max="28" id="c-dia" class="inp"></div>
   </div>
+  <div class="grid grid-cols-2 gap-3">
+   <div><label class="lb">Pedir a foto do relógio no dia</label><input type="number" min="1" max="28" id="c-dl" class="inp"></div>
+   <div class="flex items-end"><label class="flex items-center gap-2 text-sm pb-2.5"><input type="checkbox" id="c-lem" class="w-4 h-4"> Avisar o inquilino</label></div>
+  </div>
   <div><label class="lb">Chave Pix</label><input id="c-pix" class="inp" placeholder="CPF (só números), e-mail ou +5562999999999"></div>
   <div class="grid grid-cols-2 gap-3">
    <div><label class="lb">Nome do recebedor</label><input id="c-nome" class="inp"></div>
@@ -204,8 +242,8 @@
 <script>
 const $=id=>document.getElementById(id);
 const K={c:'gestor_solar_config',h:'gestor_solar_historico',t:'gestor_solar_ts',s:'gestor_solar_sync'};
-let sync={url:'',senha:''},ts=0,avisos={};
-let cfg={tarifa:1.16,desconto:10,diaVenc:10,pixChave:'',pixNome:'',pixCidade:'',inquilino:'',telefone:'',endereco:'',cep:''};
+let sync={url:'',senha:''},ts=0,avisos={},leituras=[];const fotos={};
+let cfg={tarifa:1.16,desconto:10,diaVenc:10,diaLeitura:2,lembreteLeitura:true,pixChave:'',pixNome:'',pixCidade:'',inquilino:'',telefone:'',endereco:'',cep:''};
 let hist=[],atual=null,payload='';
 const R=v=>(v==null||isNaN(v))?'-':Number(v).toLocaleString('pt-BR',{style:'currency',currency:'BRL'});
 const r2=v=>Math.round((v+Number.EPSILON)*100)/100;
@@ -225,7 +263,7 @@ function copiarLinkInq(){
 
 window.onload=()=>{const q=new URLSearchParams(location.search).get('pix');if(q){modoPagamento(q);return}
 const ps=new URLSearchParams(location.search);if(ps.get('t')&&ps.get('s')){modoInquilino(ps.get('s'),ps.get('t'));return}
-load();garantirPix();puxar();if(cfg.onesignalAppId&&cfg.pushDono)iniciarPush(cfg.onesignalAppId,'dono-'+cfg.pushDono);const h=new Date();let mp=h.getFullYear()+'-'+String(h.getMonth()+1).padStart(2,'0');const ult=[hist[0]&&hist[0].mesRef,cfg.ultima&&cfg.ultima.mesRef].filter(Boolean).sort().pop();if(ult&&ult>=mp){const [y,m]=ult.split('-').map(Number);mp=new Date(y,m,1).getFullYear()+'-'+String(new Date(y,m,1).getMonth()+1).padStart(2,'0')}$('mes').value=mp;$('datu').value=new Date(h.getTime()-h.getTimezoneOffset()*60000).toISOString().slice(0,10);sugerirAnterior();render()};
+load();garantirPix();puxar();if(cfg.onesignalAppId&&cfg.pushDono)iniciarPush(cfg.onesignalAppId,'dono-'+cfg.pushDono);const h=new Date();let mp=h.getFullYear()+'-'+String(h.getMonth()+1).padStart(2,'0');const ult=[hist[0]&&hist[0].mesRef,cfg.ultima&&cfg.ultima.mesRef].filter(Boolean).sort().pop();if(ult&&ult>=mp){const [y,m]=ult.split('-').map(Number);mp=new Date(y,m,1).getFullYear()+'-'+String(new Date(y,m,1).getMonth()+1).padStart(2,'0')}$('mes').value=mp;$('datu').value=new Date(h.getTime()-h.getTimezoneOffset()*60000).toISOString().slice(0,10);sugerirAnterior();render();desenharLeituras()};
 
 function load(){
  try{Object.assign(cfg,JSON.parse(localStorage.getItem(K.c+'_bkp'))||{});Object.assign(cfg,JSON.parse(localStorage.getItem(K.c))||{})}catch(e){}
@@ -268,7 +306,7 @@ async function puxar(){
   const r=await fetch(sync.url+'?senha='+encodeURIComponent(sync.senha));
   const d=await r.json();
   if(d.erro){setStatus('Senha da sincronização incorreta.',1);return}
-  avisos=d.avisos||{};
+  avisos=d.avisos||{};leituras=d.leituras||[];desenharLeituras();
   if(d.cfg){let ch=false;Object.keys(d.cfg).forEach(k=>{const v=d.cfg[k],l=cfg[k];if(v!==''&&v!=null&&(l===''||l==null)){cfg[k]=v;ch=true}});if(ch){gravarLocal();toast('Dados cadastrados recuperados da nuvem.')}}
   render();
   if(d.ts&&d.ts>ts&&Array.isArray(d.hist)){
@@ -346,7 +384,7 @@ async function modoInquilino(sid,tok){
  try{
   const d=await (await fetch(window.__api.url+'?t='+encodeURIComponent(tok))).json();
   if(d.erro){$('i-nome').textContent=d.erro==='senha'?'Serviço desatualizado. Avise o proprietário.':'Link inválido ou ainda não sincronizado. Peça um novo ao proprietário.';return}
-  desenharInq(d);
+  desenharInq(d);desenharLeituraInq();
   if(d.onesignalAppId){iniciarPush(d.onesignalAppId,'inq-'+tok);$('i-push').classList.remove('hidden')}
  }catch(e){$('i-nome').textContent='Não foi possível carregar. Verifique a internet e tente de novo.'}
 }
@@ -437,6 +475,85 @@ async function enviarPaguei(){
   else toast(d.erro==='arquivo'?'Anexe um comprovante válido (foto, print ou PDF de até 1,5 MB).':'Não foi possível avisar agora.','error');
  }catch(e){toast(typeof e==='string'?e:'Sem conexão. Tente de novo.','error')}
  btn.disabled=false;btn.textContent='Enviar aviso';
+}
+
+/* Fotos do relógio */
+const dataHora=iso=>{const d=new Date(iso);return d.toLocaleDateString('pt-BR')+' às '+d.toLocaleTimeString('pt-BR',{hour:'2-digit',minute:'2-digit'})};
+const mesLocal=()=>{const h=new Date();return h.getFullYear()+'-'+String(h.getMonth()+1).padStart(2,'0')};
+const ult6=l=>{const m=[...new Set(l.map(x=>x.mes))].sort().reverse().slice(0,6);return l.filter(x=>m.includes(x.mes)).sort((a,b)=>b.quando.localeCompare(a.quando))};
+function buscarFoto(id,url){
+ if(fotos[id])return Promise.resolve(fotos[id]);
+ return fetch(url).then(r=>r.json()).then(d=>{if(!d.dados)throw 0;return fotos[id]='data:'+d.tipo+';base64,'+d.dados});
+}
+function desenharFotos(el,lista,urlFn,dono){
+ const l=ult6(lista||[]);
+ el.innerHTML=l.length?l.map(x=>`<div class="border border-slate-200 rounded-xl overflow-hidden bg-white">
+  <button type="button" onclick="zoomFoto('${x.id}')" class="block w-full ${dono?'h-32':'h-20'} bg-slate-100 text-slate-300"><img data-f="${x.id}" alt="" class="w-full ${dono?'h-32':'h-20'} object-cover"></button>
+  <div class="p-2 text-[11px] leading-tight text-slate-600"><b class="text-slate-800">${new Date(x.quando).toLocaleDateString('pt-BR')}</b> ${new Date(x.quando).toLocaleTimeString('pt-BR',{hour:'2-digit',minute:'2-digit'})}${x.leitura!=null?'<br>Relógio: <b>'+x.leitura+' kWh</b>':''}
+  ${dono?`<button type="button" onclick="usarLeitura('${x.id}')" class="mt-1.5 w-full bg-emerald-50 hover:bg-emerald-100 text-emerald-700 font-semibold rounded-lg py-1.5">Usar na nova leitura</button>`:''}</div></div>`).join(''):'<p class="text-xs text-slate-400 col-span-full">Nenhuma foto enviada ainda.</p>';
+ l.forEach(x=>{const im=el.querySelector('img[data-f="'+x.id+'"]');buscarFoto(x.id,urlFn(x.id)).then(u=>{if(im)im.src=u}).catch(()=>{if(im)im.alt='sem prévia'})});
+}
+function zoomFoto(id){if(!fotos[id])return;$('zoom-img').src=fotos[id];$('zoom').classList.replace('hidden','flex')}
+function desenharLeituras(){
+ const st=$('leit-st');if(!st)return;
+ if(!sync.url){st.textContent='Ative a sincronização em Configurações para receber as fotos do inquilino.';$('leit-lista').innerHTML='';return}
+ const mes=mesLocal(),f=leituras.find(x=>x.mes===mes);
+ if(f){st.textContent='Foto de '+mmaa(mes)+' recebida em '+dataHora(f.quando)+'.';st.className='text-sm font-medium mb-3 text-emerald-700'}
+ else{st.textContent='Ainda não recebi a foto de '+mmaa(mes)+'. O inquilino é avisado automaticamente a partir do dia '+(cfg.diaLeitura||2)+'.';st.className='text-sm font-medium mb-3 text-amber-700'}
+ desenharFotos($('leit-lista'),leituras,id=>sync.url+'?senha='+encodeURIComponent(sync.senha)+'&foto='+id,true);
+}
+function usarLeitura(id){
+ const x=leituras.find(l=>l.id===id);if(!x)return;
+ const d=new Date(x.quando);if(x.leitura!=null)$('atu').value=x.leitura;
+ $('datu').value=new Date(d.getTime()-d.getTimezoneOffset()*60000).toISOString().slice(0,10);
+ window.scrollTo({top:0,behavior:'smooth'});
+ toast(x.leitura!=null?'Leitura e data preenchidas. Confira a foto e toque em Calcular.':'Data preenchida. Veja o número na foto e digite a leitura atual.');
+}
+async function lembrarLeitura(){
+ if(!sync.url){toast('Ative a sincronização em Configurações.','error');return}
+ try{
+  const d=await (await fetch(sync.url,{method:'POST',headers:{'Content-Type':'text/plain;charset=utf-8'},body:JSON.stringify({senha:sync.senha,acao:'lembrarLeitura'})})).json();
+  if(d.ok)toast('Pedido enviado ao inquilino.');else toast('Não consegui avisar. Cadastre o e-mail do inquilino e confira os avisos do app.','error');
+ }catch(e){toast('Sem conexão. Tente de novo.','error')}
+}
+/* Lado do inquilino */
+function desenharLeituraInq(){
+ const d=window.__d||{},l=d.leituras||[],mes=mesLocal(),dia=d.diaLeitura||2,f=l.find(x=>x.mes===mes),st=$('i-leit-st');
+ if(f){st.textContent='Foto de '+mmaa(mes)+' enviada em '+dataHora(f.quando)+'. Obrigado!';st.className='text-sm font-medium text-emerald-700'}
+ else if(new Date().getDate()>=dia){st.textContent='Envie a foto do relógio de '+mmaa(mes)+'. Tire a foto de perto, com os números bem visíveis.';st.className='text-sm font-semibold text-amber-700'}
+ else{st.textContent='A foto do mês pode ser enviada a partir do dia '+dia+'.';st.className='text-sm text-slate-500'}
+ desenharFotos($('i-leit-lista'),l,id=>window.__api.url+'?t='+encodeURIComponent(window.__api.tok)+'&foto='+id,false);
+}
+let fotoPend='';
+function carimbar(f){
+ return new Promise((res,rej)=>{
+  if(!f||!f.type.startsWith('image/'))return rej('Escolha uma foto.');
+  const img=new Image(),u=URL.createObjectURL(f);
+  img.onload=()=>{
+   const k=Math.min(1,1280/Math.max(img.width,img.height)),c=document.createElement('canvas'),w=c.width=Math.round(img.width*k),h=c.height=Math.round(img.height*k),x=c.getContext('2d');
+   x.drawImage(img,0,0,w,h);
+   const fs=Math.max(14,Math.round(w/26)),t='Enviada em '+dataHora(new Date());
+   x.fillStyle='rgba(0,0,0,.65)';x.fillRect(0,h-fs*1.9,w,fs*1.9);x.fillStyle='#fff';x.font='bold '+fs+'px sans-serif';x.textBaseline='middle';x.fillText(t,fs*.6,h-fs*.95);
+   URL.revokeObjectURL(u);res(c.toDataURL('image/jpeg',.78));
+  };
+  img.onerror=()=>rej('Não consegui ler a imagem.');img.src=u;
+ });
+}
+function escolherFoto(inp){
+ const f=inp.files[0];inp.value='';if(!f)return;
+ carimbar(f).then(u=>{fotoPend=u;$('lei-img').src=u;$('lei-num').value='';$('lei').classList.replace('hidden','flex')}).catch(e=>toast(typeof e==='string'?e:'Não consegui ler a imagem.','error'));
+}
+function fecharLei(){$('lei').classList.replace('flex','hidden')}
+async function enviarFoto(){
+ const b=$('lei-ok');b.disabled=true;b.textContent='Enviando...';
+ try{
+  const n=parseFloat($('lei-num').value);
+  const body={t:window.__api.tok,acao:'leitura',leitura:isNaN(n)?null:n,arquivo:{tipo:'image/jpeg',dados:fotoPend.split(',')[1]}};
+  const d=await (await fetch(window.__api.url,{method:'POST',headers:{'Content-Type':'text/plain;charset=utf-8'},body:JSON.stringify(body)})).json();
+  if(d.ok){fotos[d.item.id]=fotoPend;fecharLei();window.__d.leituras=[d.item].concat(window.__d.leituras||[]);desenharLeituraInq();toast('Foto enviada. Obrigado!')}
+  else toast(d.erro==='acesso'?'Link inválido. Peça um novo ao proprietário.':'Não foi possível enviar agora. Tente de novo.','error');
+ }catch(e){toast('Sem conexão. Tente de novo.','error')}
+ b.disabled=false;b.textContent='Enviar foto';
 }
 
 /* Tela de pagamento aberta pelo link da fatura */
@@ -724,14 +841,14 @@ function baixarPdf(){const d=montarPdf();if(d)d.save(nomePdf())}
 
 /* Configurações */
 function abrirCfg(){
- $('c-tar').value=cfg.tarifa;$('c-desc').value=cfg.desconto;$('c-dia').value=cfg.diaVenc;$('c-pix').value=cfg.pixChave;
+ $('c-tar').value=cfg.tarifa;$('c-desc').value=cfg.desconto;$('c-dia').value=cfg.diaVenc;$('c-dl').value=cfg.diaLeitura||2;$('c-lem').checked=cfg.lembreteLeitura!==false;$('c-pix').value=cfg.pixChave;
  $('c-nome').value=cfg.pixNome;$('c-cid').value=cfg.pixCidade;$('c-inq').value=cfg.inquilino;$('c-tel').value=cfg.telefone;$('c-end').value=cfg.endereco;$('c-cep').value=cfg.cep;$('c-sync').value=sync.url;$('c-senha').value=sync.senha;$('c-email').value=cfg.emailInquilino||'';$('c-tok').value=cfg.tokenInq||'';$('c-os').value=cfg.onesignalAppId||'';
  $('modal').classList.replace('hidden','flex');
 }
 function fecharCfg(){$('modal').classList.replace('flex','hidden')}
 function salvarCfg(){
  cfg.tarifa=num($('c-tar').value,cfg.tarifa);cfg.desconto=Math.min(Math.max(num($('c-desc').value,cfg.desconto),0),100);
- cfg.diaVenc=Math.min(Math.max(parseInt($('c-dia').value)||10,1),28);
+ cfg.diaVenc=Math.min(Math.max(parseInt($('c-dia').value)||10,1),28);cfg.diaLeitura=Math.min(Math.max(parseInt($('c-dl').value)||2,1),28);cfg.lembreteLeitura=$('c-lem').checked;
  cfg.pixChave=$('c-pix').value.trim();cfg.pixNome=$('c-nome').value.trim();cfg.pixCidade=$('c-cid').value.trim();
  cfg.inquilino=$('c-inq').value.trim();cfg.telefone=$('c-tel').value.trim();cfg.endereco=$('c-end').value.trim();cfg.cep=$('c-cep').value.trim();cfg.emailInquilino=$('c-email').value.trim();cfg.tokenInq=$('c-tok').value.trim();cfg.onesignalAppId=$('c-os').value.trim();
  const novo=$('c-sync').value.trim(),mudou=novo!==sync.url;
