@@ -125,7 +125,7 @@
  </section>
 </main>
 
-<footer class="text-center py-4 text-xs text-slate-400 border-t border-slate-200 bg-white"><span class="block text-[10px] text-slate-400">Versão 03/12 - 18:10</span><span id="sync-st">Os dados ficam só neste navegador. Faça backup de vez em quando.</span></footer>
+<footer class="text-center py-4 text-xs text-slate-400 border-t border-slate-200 bg-white"><span class="block text-[10px] text-slate-400">Versão 03/12 - 18:40</span><span id="sync-st">Os dados ficam só neste navegador. Faça backup de vez em quando.</span></footer>
 
 <div id="inq" class="hidden fixed inset-0 z-[55] bg-slate-50 overflow-y-auto">
  <div class="max-w-md mx-auto p-5 space-y-4">
@@ -151,7 +151,7 @@
    <button onclick="baixarSelecionada()" class="shrink-0 bg-slate-800 hover:bg-slate-900 text-white font-semibold text-sm px-4 rounded-xl"><i class="fa-solid fa-file-pdf"></i> Baixar</button></div>
   </div>
   <div id="i-lista" class="space-y-3"></div>
-  <p class="text-[10px] text-slate-400 text-center pt-2">Versão 03/12 - 18:10</p>
+  <p class="text-[10px] text-slate-400 text-center pt-2">Versão 03/12 - 18:40</p>
  </div>
 </div>
 
@@ -513,8 +513,10 @@ async function lembrarLeitura(){
  if(!sync.url){toast('Ative a sincronização em Configurações.','error');return}
  try{
   const d=await (await fetch(sync.url,{method:'POST',headers:{'Content-Type':'text/plain;charset=utf-8'},body:JSON.stringify({senha:sync.senha,acao:'lembrarLeitura'})})).json();
-  if(d.ok)toast('Pedido enviado ao inquilino.');else toast('Não consegui avisar. Cadastre o e-mail do inquilino e confira os avisos do app.','error');
- }catch(e){toast('Sem conexão. Tente de novo.','error')}
+  if(d.erro==='senha')toast('Senha da sincronização incorreta.','error');
+  else if(d.v!==2)toast('O Apps Script está desatualizado: cole o novo Code.gs e faça uma nova implantação.','error');
+  else if(d.ok)toast('Pedido enviado ao inquilino.');else toast('Não consegui avisar. Cadastre o e-mail do inquilino e ative os avisos no app dele.','error');
+ }catch(e){toast(e instanceof SyntaxError?'O Apps Script deu erro. Rode a função autorizar no editor e faça uma nova implantação.':'Sem conexão. Tente de novo.','error')}
 }
 /* Lado do inquilino */
 function desenharLeituraInq(){
@@ -552,7 +554,7 @@ async function enviarFoto(){
   const d=await (await fetch(window.__api.url,{method:'POST',headers:{'Content-Type':'text/plain;charset=utf-8'},body:JSON.stringify(body)})).json();
   if(d.ok){fotos[d.item.id]=fotoPend;fecharLei();window.__d.leituras=[d.item].concat(window.__d.leituras||[]);desenharLeituraInq();toast('Foto enviada. Obrigado!')}
   else toast(d.erro==='acesso'?'Link inválido. Peça um novo ao proprietário.':'Não foi possível enviar agora. Tente de novo.','error');
- }catch(e){toast('Sem conexão. Tente de novo.','error')}
+ }catch(e){toast(e instanceof SyntaxError?'O servidor deu erro. Avise o proprietário.':'Sem conexão. Tente de novo.','error')}
  b.disabled=false;b.textContent='Enviar foto';
 }
 
