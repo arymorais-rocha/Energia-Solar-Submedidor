@@ -14,11 +14,11 @@
 <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
 <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet">
 <script>tailwind.config={theme:{extend:{fontFamily:{sans:['Inter','sans-serif']}}}}</script>
-<style>.inp{width:100%;background:#f8fafc;border:1px solid #cbd5e1;border-radius:.75rem;padding:.625rem .875rem;font-size:.875rem}.inp:focus{outline:2px solid #10b981;background:#fff}#qr img,#qr canvas{width:150px!important;height:150px!important}.lb{display:block;font-size:.75rem;font-weight:600;color:#64748b;margin-bottom:.25rem}</style>
+<style>@keyframes piscar{0%,100%{box-shadow:0 0 0 0 rgba(244,63,94,.55)}50%{box-shadow:0 0 0 7px rgba(244,63,94,0)}}.alerta{animation:piscar 1.6s infinite}@media (prefers-reduced-motion:reduce){.alerta{animation:none}}.inp{width:100%;background:#f8fafc;border:1px solid #cbd5e1;border-radius:.75rem;padding:.625rem .875rem;font-size:.875rem}.inp:focus{outline:2px solid #10b981;background:#fff}#qr img,#qr canvas{width:150px!important;height:150px!important}.lb{display:block;font-size:.75rem;font-weight:600;color:#64748b;margin-bottom:.25rem}</style>
 </head>
 <body class="bg-slate-50 text-slate-800 h-full flex flex-col">
 <header class="bg-emerald-600 text-white shadow-md">
- <div class="max-w-4xl mx-auto px-4 py-4 flex flex-wrap gap-3 justify-between items-center">
+ <div class="max-w-6xl mx-auto px-4 py-4 flex flex-wrap gap-3 justify-between items-center">
   <div class="flex items-center gap-3">
    <div class="bg-white/10 p-2.5 rounded-xl"><i class="fa-solid fa-solar-panel text-2xl text-emerald-200"></i></div>
    <div><h1 class="text-xl font-bold">Gestor Solar Submedidor</h1><p class="text-xs text-emerald-100">Equatorial GO • Controle de inquilino</p></div>
@@ -34,8 +34,9 @@
 
 <div id="toast" class="hidden fixed top-5 right-5 z-[70] bg-slate-900 text-white px-4 py-3 rounded-xl shadow-xl flex items-center gap-3 text-sm font-medium"><i id="t-ic"></i><span id="t-msg"></span></div>
 
-<main class="max-w-4xl w-full mx-auto px-4 py-6 flex-grow space-y-6">
+<main class="max-w-6xl w-full mx-auto px-4 py-6 flex-grow grid lg:grid-cols-2 gap-6 items-start">
 
+<div class="space-y-6 min-w-0">
  <section class="bg-white rounded-2xl shadow-sm border border-slate-200 p-5">
   <h2 class="font-bold mb-4"><i class="fa-solid fa-calculator text-emerald-600"></i> Nova leitura</h2>
   <form onsubmit="calcular(event)" class="grid grid-cols-1 sm:grid-cols-2 gap-4">
@@ -51,15 +52,7 @@
   </form>
  </section>
 
- <section id="leit" class="bg-white rounded-2xl shadow-sm border border-slate-200 p-5">
-  <div class="flex flex-wrap justify-between items-center gap-2 mb-3">
-   <h2 class="font-bold"><i class="fa-solid fa-camera text-emerald-600"></i> Fotos do relógio (enviadas pelo inquilino)</h2>
-   <button type="button" onclick="lembrarLeitura()" class="text-xs font-semibold text-sky-700 bg-sky-50 hover:bg-sky-100 px-3 py-2 rounded-lg"><i class="fa-regular fa-bell"></i> Pedir a foto agora</button>
-  </div>
-  <p id="leit-st" class="text-sm font-medium mb-3 text-slate-500"></p>
-  <details ontoggle="if(this.open)carregarFotos(this.querySelector('[data-fotos]'))"><summary id="leit-sum" class="cursor-pointer text-sm font-semibold text-emerald-700 py-1">Ver fotos enviadas</summary><div id="leit-lista" data-fotos class="mt-2 divide-y divide-slate-100"></div></details>
-  <p class="text-[11px] text-slate-400 mt-3">Mostra os últimos 6 meses. Todas as fotos ficam guardadas na pasta "Leituras Energia" do seu Google Drive.</p>
- </section>
+
 
  <section id="fatura" class="hidden bg-white rounded-2xl shadow-md border border-emerald-200 overflow-hidden">
   <div class="bg-emerald-50 border-b border-emerald-100 p-4 flex justify-between items-center gap-3">
@@ -103,8 +96,28 @@
    </div>
   </div>
  </section>
+</div>
+<div class="space-y-6 min-w-0">
+ <section id="receber" class="bg-white rounded-2xl shadow-sm border border-slate-200 p-5">
+  <div class="flex flex-wrap justify-between items-center gap-2 mb-3">
+   <h2 class="font-bold"><i class="fa-solid fa-hand-holding-dollar text-emerald-600"></i> Faturas a receber</h2>
+   <span id="rc-tot" class="text-sm font-black text-amber-600"></span>
+  </div>
+  <div id="rc-alerta" class="hidden alerta mb-3 bg-rose-600 text-white text-sm font-bold rounded-xl px-4 py-3"></div>
+  <div id="rc-lista" class="space-y-3"></div>
+ </section>
+ <section id="leit" class="bg-white rounded-2xl shadow-sm border border-slate-200 p-5">
+  <div class="flex flex-wrap justify-between items-center gap-2 mb-3">
+   <h2 class="font-bold"><i class="fa-solid fa-camera text-emerald-600"></i> Fotos do relógio (enviadas pelo inquilino)</h2>
+   <button type="button" onclick="lembrarLeitura()" class="text-xs font-semibold text-sky-700 bg-sky-50 hover:bg-sky-100 px-3 py-2 rounded-lg"><i class="fa-regular fa-bell"></i> Pedir a foto agora</button>
+  </div>
+  <p id="leit-st" class="text-sm font-medium mb-3 text-slate-500"></p>
+  <details ontoggle="if(this.open)carregarFotos(this.querySelector('[data-fotos]'))"><summary id="leit-sum" class="cursor-pointer text-sm font-semibold text-emerald-700 py-1">Ver fotos enviadas</summary><div id="leit-lista" data-fotos class="mt-2 divide-y divide-slate-100"></div></details>
+  <p class="text-[11px] text-slate-400 mt-3">Mostra os últimos 6 meses. Todas as fotos ficam guardadas na pasta "Leituras Energia" do seu Google Drive.</p>
+ </section>
+</div>
 
- <section class="bg-white rounded-2xl shadow-sm border border-slate-200 p-5">
+ <section class="lg:col-span-2 min-w-0 bg-white rounded-2xl shadow-sm border border-slate-200 p-5">
   <div class="flex flex-wrap justify-between items-center gap-2 mb-4">
    <h2 class="font-bold"><i class="fa-solid fa-clock-rotate-left text-emerald-600"></i> Histórico</h2>
    <span id="pendente" class="text-xs font-semibold"></span>
@@ -127,7 +140,7 @@
  </section>
 </main>
 
-<footer class="text-center py-4 text-xs text-slate-400 border-t border-slate-200 bg-white"><span class="block text-[10px] text-slate-400">Versão 04/12 - 15:40</span><span id="sync-st">Os dados ficam só neste navegador. Faça backup de vez em quando.</span></footer>
+<footer class="text-center py-4 text-xs text-slate-400 border-t border-slate-200 bg-white"><span class="block text-[10px] text-slate-400">Versão 04/12 - 16:20</span><span id="sync-st">Os dados ficam só neste navegador. Faça backup de vez em quando.</span></footer>
 
 <div id="inq" class="hidden fixed inset-0 z-[55] bg-slate-50 overflow-y-auto">
  <div class="max-w-md mx-auto p-5 space-y-4">
@@ -158,7 +171,7 @@
    <button onclick="baixarSelecionada()" class="shrink-0 bg-slate-800 hover:bg-slate-900 text-white font-semibold text-sm px-4 rounded-xl"><i class="fa-solid fa-file-pdf"></i> Baixar</button></div>
   </div>
   <div id="i-lista" class="space-y-3"></div>
-  <p class="text-[10px] text-slate-400 text-center pt-2">Versão 04/12 - 15:40</p>
+  <p class="text-[10px] text-slate-400 text-center pt-2">Versão 04/12 - 16:20</p>
  </div>
 </div>
 
@@ -725,6 +738,7 @@ function render(){
  $('f-total').textContent=lista.length+' fatura(s) - total '+R(lista.reduce((t,h)=>t+h.totalLiquido,0))+' - pago '+R(lista.filter(h=>h.pago).reduce((t,h)=>t+h.totalLiquido,0))+' - a receber '+R(lista.filter(h=>!h.pago).reduce((t,h)=>t+h.totalLiquido,0));
  lista.forEach(h=>{
   const tr=document.createElement('tr'),atr=atrasada(h),inf=!h.pago&&avisos[h.mesRef],cu=(inf&&avisos[h.mesRef].url)||h.comprovante||'';
+  if(atr&&!h.pago)tr.className='bg-rose-50';
   tr.innerHTML=`<td class="py-2.5 px-2 font-semibold">${mmaa(h.mesRef)}</td>
   <td class="px-2 font-mono text-xs text-slate-500">${h.anterior} → ${h.atual}<br><span class="text-[10px] text-slate-400">${dmy(h.dataAnterior)||'--'} → ${dmy(h.dataAtual)||'--'}</span></td>
   <td class="px-2">${h.consumoKwh.toFixed(1)} kWh</td>
@@ -741,9 +755,27 @@ function render(){
  const natr=hist.filter(atrasada).length;
  $('pendente').textContent=(pend>0?'A receber: '+R(pend):'')+(natr?' - '+natr+' em atraso':'');
  $('pendente').className='text-xs font-semibold text-amber-600';$('hist-sum').textContent=hist.length?'Ver histórico de faturas ('+hist.length+')':'Nenhuma fatura ainda';
+ renderReceber();
  const u=hist.slice(0,12).reverse(),mx=Math.max(...u.map(h=>h.consumoKwh),1);
  $('grafico').classList.toggle('hidden',u.length<2);
  $('barras').innerHTML=u.map(h=>`<div class="flex-1 flex flex-col items-center justify-end h-full" title="${mmaa(h.mesRef)}: ${h.consumoKwh.toFixed(1)} kWh"><div class="w-full bg-emerald-400 rounded-t" style="height:${Math.max(h.consumoKwh/mx*80,3)}%"></div><span class="text-[9px] text-slate-400 mt-0.5">${h.mesRef.slice(5)}</span></div>`).join('');
+}
+function renderReceber(){
+ const ab=hist.filter(h=>!h.pago).sort((a,b)=>a.mesRef.localeCompare(b.mesRef)),atr=ab.filter(atrasada);
+ $('rc-tot').textContent=ab.length?R(ab.reduce((s,h)=>s+h.totalLiquido,0)):'';
+ const al=$('rc-alerta');al.classList.toggle('hidden',!atr.length);
+ al.innerHTML=atr.length?'<i class="fa-solid fa-triangle-exclamation"></i> '+(atr.length>1?atr.length+' faturas vencidas':'1 fatura vencida')+' - '+R(atr.reduce((s,h)=>s+h.totalLiquido,0))+' em atraso':'';
+ $('rc-lista').innerHTML=ab.length?ab.map(h=>{
+  const a=atrasada(h),inf=avisos[h.mesRef],dias=Math.max(1,Math.floor((Date.now()-vencData(h.mesRef))/864e5));
+  const b='text-xs font-semibold px-2.5 py-1.5 rounded-lg ';
+  return `<div class="rounded-xl border-2 p-3 ${a?'border-rose-400 bg-rose-50 alerta':inf?'border-sky-300 bg-sky-50':'border-amber-200 bg-amber-50'}">
+   <div class="flex justify-between items-start gap-2"><div><p class="font-bold">${mmaa(h.mesRef)}${a?' <span class="ml-1 text-[10px] bg-rose-600 text-white px-1.5 py-0.5 rounded align-middle">VENCIDA</span>':''}</p>
+   <p class="text-xs ${a?'text-rose-700 font-semibold':'text-slate-500'}">${a?'Venceu em '+vencimento(h.mesRef)+' - '+dias+(dias>1?' dias':' dia')+' de atraso':'Vence em '+vencimento(h.mesRef)}</p></div>
+   <p class="text-xl font-black ${a?'text-rose-600':'text-emerald-600'}">${R(h.totalLiquido)}</p></div>
+   ${inf?'<p class="text-xs text-sky-800 mt-2 font-medium"><i class="fa-solid fa-circle-info"></i> O inquilino avisou que pagou'+(inf.url?' - <a href="'+inf.url+'" target="_blank" rel="noopener" class="underline">ver comprovante</a>':'')+'</p>':''}
+   <div class="flex flex-wrap gap-1.5 mt-2">${inf?`<button onclick="confirmarPagamento(${h.id})" class="${b}bg-emerald-600 text-white">Confirmar pagamento</button><button onclick="naoRecebi(${h.id})" class="${b}bg-white border border-slate-300 text-slate-700">Não recebi</button>`:`<button onclick="alternarPago(${h.id})" class="${b}bg-white border border-slate-300 text-slate-700">Marcar como paga</button>`}
+   <button onclick="cobrar(${h.id})" class="${b}${a?'bg-rose-600 text-white':'bg-sky-50 text-sky-700'}"><i class="fa-regular fa-bell"></i> Notificar</button>
+   <button onclick="pdfFatura(${h.id})" class="${b}bg-slate-100 text-slate-700"><i class="fa-solid fa-file-pdf text-rose-500"></i> PDF</button></div></div>`}).join(''):'<div class="text-center py-6 text-emerald-700 font-semibold text-sm"><i class="fa-solid fa-circle-check text-2xl block mb-1"></i>Tudo em dia. Nenhuma fatura a receber.</div>';
 }
 function avisoScript(acao,mesRef,extra){
  if(!sync.url)return;
