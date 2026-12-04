@@ -127,7 +127,7 @@
  </section>
 </main>
 
-<footer class="text-center py-4 text-xs text-slate-400 border-t border-slate-200 bg-white"><span class="block text-[10px] text-slate-400">Versão 04/12 - 12:00</span><span id="sync-st">Os dados ficam só neste navegador. Faça backup de vez em quando.</span></footer>
+<footer class="text-center py-4 text-xs text-slate-400 border-t border-slate-200 bg-white"><span class="block text-[10px] text-slate-400">Versão 04/12 - 12:20</span><span id="sync-st">Os dados ficam só neste navegador. Faça backup de vez em quando.</span></footer>
 
 <div id="inq" class="hidden fixed inset-0 z-[55] bg-slate-50 overflow-y-auto">
  <div class="max-w-md mx-auto p-5 space-y-4">
@@ -153,7 +153,7 @@
    <button onclick="baixarSelecionada()" class="shrink-0 bg-slate-800 hover:bg-slate-900 text-white font-semibold text-sm px-4 rounded-xl"><i class="fa-solid fa-file-pdf"></i> Baixar</button></div>
   </div>
   <div id="i-lista" class="space-y-3"></div>
-  <p class="text-[10px] text-slate-400 text-center pt-2">Versão 04/12 - 12:00</p>
+  <p class="text-[10px] text-slate-400 text-center pt-2">Versão 04/12 - 12:20</p>
  </div>
 </div>
 
@@ -348,9 +348,14 @@ function iniciarPush(appId,ext){
   window.__osCarregado=1;
   const sc=document.createElement('script');sc.src='https://cdn.onesignal.com/sdks/web/v16/OneSignalSDK.page.js';sc.defer=true;sc.onerror=()=>{window.__osErro='não consegui carregar o OneSignal (internet ou bloqueador de anúncios)'};document.head.appendChild(sc);
   const base=location.pathname.replace(/[^/]*$/,'');
-  window.OneSignalDeferred.push(async O=>{try{await O.init({appId,serviceWorkerPath:base.slice(1)+'push/OneSignalSDKWorker.js',serviceWorkerParam:{scope:base+'push/'}});window.__os=O}catch(e){console.error(e);window.__osErro=(e&&e.message)||String(e)}});
+  window.OneSignalDeferred.push(async O=>{try{await O.init({appId,serviceWorkerPath:base.slice(1)+'push/OneSignalSDKWorker.js',serviceWorkerParam:{scope:base+'push/'}});window.__os=O;try{O.User.PushSubscription.addEventListener('change',atualizarBotaoPush)}catch(e){}atualizarBotaoPush()}catch(e){console.error(e);window.__osErro=(e&&e.message)||String(e);atualizarBotaoPush()}});
  }
  if(ext)window.OneSignalDeferred.push(async O=>{try{await O.login(ext)}catch(e){console.error(e)}});
+}
+function atualizarBotaoPush(){   // esconde o botão quando os avisos já estão ativos neste aparelho
+ const b=$('i-push');if(!b||!window.__inqPush)return;
+ let on=false;try{const O=window.__os;on=!!(O&&O.Notifications.permission&&O.User.PushSubscription.optedIn)}catch(e){}
+ b.classList.toggle('hidden',on);
 }
 async function diagnosticoPush(){
  const base=location.pathname.replace(/[^/]*$/,'');
@@ -371,7 +376,7 @@ async function ativarPush(){
  try{
   if(!O.Notifications.isPushSupported()){alert('Este navegador não aceita avisos. No iPhone, adicione o site à tela inicial (Compartilhar > Adicionar à Tela de Início) e abra por lá.');return}
   await O.Notifications.requestPermission();
-  if(O.Notifications.permission){try{await O.User.PushSubscription.optIn()}catch(e){}toast('Avisos ativados neste aparelho!')}
+  if(O.Notifications.permission){try{await O.User.PushSubscription.optIn()}catch(e){}toast('Avisos ativados neste aparelho!');$('i-push').classList.add('hidden');setTimeout(atualizarBotaoPush,1500)}
   else alert('A permissão foi negada. Toque no cadeado ao lado do endereço > Permissões > Notificações > Permitir.');
  }catch(e){alert('Não foi possível ativar os avisos: '+((e&&e.message)||e))}
 }
@@ -390,7 +395,7 @@ async function modoInquilino(sid,tok){
   const d=await (await fetch(window.__api.url+'?t='+encodeURIComponent(tok))).json();
   if(d.erro){$('i-nome').textContent=d.erro==='senha'?'Serviço desatualizado. Avise o proprietário.':'Link inválido ou ainda não sincronizado. Peça um novo ao proprietário.';return}
   desenharInq(d);desenharLeituraInq();
-  if(d.onesignalAppId){iniciarPush(d.onesignalAppId,'inq-'+tok);$('i-push').classList.remove('hidden')}
+  if(d.onesignalAppId){window.__inqPush=1;iniciarPush(d.onesignalAppId,'inq-'+tok);$('i-push').classList.remove('hidden');atualizarBotaoPush()}
  }catch(e){$('i-nome').textContent='Não foi possível carregar. Verifique a internet e tente de novo.'}
 }
 function desenharInq(d){
