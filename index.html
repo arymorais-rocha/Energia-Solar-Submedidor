@@ -127,7 +127,7 @@
  </section>
 </main>
 
-<footer class="text-center py-4 text-xs text-slate-400 border-t border-slate-200 bg-white"><span class="block text-[10px] text-slate-400">Versão 03/12 - 19:30</span><span id="sync-st">Os dados ficam só neste navegador. Faça backup de vez em quando.</span></footer>
+<footer class="text-center py-4 text-xs text-slate-400 border-t border-slate-200 bg-white"><span class="block text-[10px] text-slate-400">Versão 04/12 - 11:40</span><span id="sync-st">Os dados ficam só neste navegador. Faça backup de vez em quando.</span></footer>
 
 <div id="inq" class="hidden fixed inset-0 z-[55] bg-slate-50 overflow-y-auto">
  <div class="max-w-md mx-auto p-5 space-y-4">
@@ -153,7 +153,7 @@
    <button onclick="baixarSelecionada()" class="shrink-0 bg-slate-800 hover:bg-slate-900 text-white font-semibold text-sm px-4 rounded-xl"><i class="fa-solid fa-file-pdf"></i> Baixar</button></div>
   </div>
   <div id="i-lista" class="space-y-3"></div>
-  <p class="text-[10px] text-slate-400 text-center pt-2">Versão 03/12 - 19:30</p>
+  <p class="text-[10px] text-slate-400 text-center pt-2">Versão 04/12 - 11:40</p>
  </div>
 </div>
 
@@ -296,9 +296,10 @@ function msgErro(e){return e instanceof SyntaxError?'O link respondeu algo inesp
 async function enviar(){
  if(!sync.url)return false;
  try{
-  const r=await fetch(sync.url,{method:'POST',headers:{'Content-Type':'text/plain;charset=utf-8'},body:JSON.stringify({senha:sync.senha,cfg,hist,ts})});
+  const r=await fetch(sync.url,{method:'POST',headers:{'Content-Type':'text/plain;charset=utf-8'},body:JSON.stringify({senha:sync.senha,cfg,hist,ts,apagou:!!window.__apagou})});
   const d=await r.json();
   if(d.erro){setStatus('Senha da sincronização incorreta.',1);return false}
+  window.__apagou=false;
   setStatus('Sincronizado com a nuvem.');return true;
  }catch(e){console.error(e);setStatus(msgErro(e)+' Salvo só neste aparelho.',1);return false}
 }
@@ -334,7 +335,8 @@ function sugerirAnterior(){
  const p=ultimaAntes($('mes').value);
  $('ant').value=p?p.atual:'';
  $('dant').value=p&&p.dataAtual?p.dataAtual:'';
- $('dica').textContent=p?(p.dataAtual?'Leitura e data anteriores preenchidas com as de '+mmaa(p.mesRef)+'.':'Leitura anterior preenchida. Informe a data dela.'):'';
+ const dup=hist.some(h=>h.mesRef===$('mes').value);
+ $('dica').textContent=dup?'Já existe fatura de '+mmaa($('mes').value)+'. Exclua-a no Histórico para gerar outra.':p?(p.dataAtual?'Leitura e data anteriores preenchidas com as de '+mmaa(p.mesRef)+'.':'Leitura anterior preenchida. Informe a data dela.'):'';
 }
 
 /* Avisos no app (OneSignal Web Push) */
@@ -592,7 +594,9 @@ function gerarPix(valor,txid){
 
 function calcular(e){
  e.preventDefault();
- const mesRef=$('mes').value,ant=num($('ant').value),atu=num($('atu').value),dant=$('dant').value,datu=$('datu').value;
+ const mesRef=$('mes').value;
+ if(hist.some(h=>h.mesRef===mesRef)){alert('Já existe uma fatura de '+mmaa(mesRef)+'. Para gerar outra, exclua a fatura desse mês no Histórico (ela também some do app do inquilino) ou escolha outro mês.');return}
+ const ant=num($('ant').value),atu=num($('atu').value),dant=$('dant').value,datu=$('datu').value;
  if(atu<ant){toast('A leitura atual não pode ser menor que a anterior.','error');return}
  if(dant&&datu<dant){toast('A data da leitura atual não pode ser anterior à da leitura anterior.','error');return}
  const cons=Math.round((atu-ant)*10)/10;
@@ -640,6 +644,7 @@ function salvarFatura(){
  if(!pixOk()){alert('Atenção: a chave Pix, o nome do recebedor e a cidade não estão cadastrados. A fatura será salva SEM QR Code. Cadastre em Configurações: o app preenche o Pix das faturas salvas assim que você salvar os dados.')}
  atual.pix=payload||'';
  const i=hist.findIndex(h=>h.mesRef===atual.mesRef);
+ if(i>=0&&hist[i].id!==atual.id){alert('Já existe uma fatura de '+mmaa(atual.mesRef)+'. Exclua a anterior no Histórico para salvar outra.');return}
  if(i>=0)hist[i]=atual;else hist.push(atual);
  hist.sort((a,b)=>b.mesRef.localeCompare(a.mesRef));
  save();render();sugerirAnterior();toast('Fatura salva no histórico.');
@@ -705,7 +710,7 @@ function pdfFatura(id){
 }
 function alternarPago(id){const h=hist.find(x=>x.id===id);if(h){h.pago=!h.pago;save();render()}}
 function ver(id){const h=hist.find(x=>x.id===id);if(h){atual=h;mostrar(h)}}
-function excluir(id){if(confirm('Excluir este registro do histórico?')){hist=hist.filter(h=>h.id!==id);save();render();sugerirAnterior();toast('Registro excluído.')}}
+function excluir(id){if(confirm('Excluir esta fatura? Ela também será removida do app do inquilino.')){hist=hist.filter(h=>h.id!==id);window.__apagou=true;save();render();sugerirAnterior();toast('Registro excluído.')}}
 
 async function zap(){
  if(!atual)return;const c=atual;
