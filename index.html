@@ -127,11 +127,16 @@
  </section>
 </main>
 
-<footer class="text-center py-4 text-xs text-slate-400 border-t border-slate-200 bg-white"><span class="block text-[10px] text-slate-400">Versão 04/12 - 12:50</span><span id="sync-st">Os dados ficam só neste navegador. Faça backup de vez em quando.</span></footer>
+<footer class="text-center py-4 text-xs text-slate-400 border-t border-slate-200 bg-white"><span class="block text-[10px] text-slate-400">Versão 04/12 - 15:40</span><span id="sync-st">Os dados ficam só neste navegador. Faça backup de vez em quando.</span></footer>
 
 <div id="inq" class="hidden fixed inset-0 z-[55] bg-slate-50 overflow-y-auto">
  <div class="max-w-md mx-auto p-5 space-y-4">
   <div class="bg-emerald-600 text-white rounded-2xl p-5"><p class="text-sm text-emerald-100">Faturas de energia</p><p id="i-nome" class="text-xl font-bold mt-1">Carregando...</p></div>
+  <div id="i-inst" class="hidden bg-sky-50 border border-sky-200 rounded-2xl p-4 space-y-2">
+   <p class="font-bold text-sm text-sky-900"><i class="fa-solid fa-mobile-screen"></i> Instale o app no seu celular</p>
+   <p id="i-inst-tx" class="text-xs text-sky-800">Abra suas faturas direto da tela inicial e receba os avisos como em qualquer app.</p>
+   <div class="flex gap-2"><button id="i-inst-bt" onclick="instalarApp()" class="hidden flex-1 bg-sky-600 hover:bg-sky-700 text-white font-semibold text-sm py-2.5 rounded-xl"><i class="fa-solid fa-download"></i> Instalar app</button><button onclick="fecharInstalar()" class="flex-1 border border-sky-300 text-sky-800 font-semibold text-sm py-2.5 rounded-xl">Agora não</button></div>
+  </div>
   <button id="i-push" onclick="ativarPush()" class="hidden w-full bg-sky-600 hover:bg-sky-700 text-white font-semibold text-sm py-3 rounded-xl"><i class="fa-regular fa-bell"></i> Ativar avisos de fatura neste aparelho</button>
   <div id="i-leit" class="bg-white border border-slate-200 rounded-2xl p-4 space-y-3">
    <p class="font-bold text-sm"><i class="fa-solid fa-camera text-emerald-600"></i> Foto do relógio de energia</p>
@@ -153,7 +158,7 @@
    <button onclick="baixarSelecionada()" class="shrink-0 bg-slate-800 hover:bg-slate-900 text-white font-semibold text-sm px-4 rounded-xl"><i class="fa-solid fa-file-pdf"></i> Baixar</button></div>
   </div>
   <div id="i-lista" class="space-y-3"></div>
-  <p class="text-[10px] text-slate-400 text-center pt-2">Versão 04/12 - 12:50</p>
+  <p class="text-[10px] text-slate-400 text-center pt-2">Versão 04/12 - 15:40</p>
  </div>
 </div>
 
@@ -406,8 +411,40 @@ function ativarPushDono(){
 }
 
 /* Área do inquilino (link com ?s=...&t=...) */
+/* Instalar o app do inquilino (PWA) */
+let promptInst=null;
+const emApp=()=>(window.matchMedia&&matchMedia('(display-mode: standalone)').matches)||navigator.standalone===true;
+function mostrarInstalar(){
+ if(emApp())return;
+ const ios=/iphone|ipad|ipod/i.test(navigator.userAgent);
+ $('i-inst-bt').classList.toggle('hidden',!promptInst);
+ if(promptInst)$('i-inst-tx').textContent='Toque em Instalar para abrir suas faturas direto da tela inicial e receber os avisos como em qualquer app.';
+ else if(ios)$('i-inst-tx').textContent='Toque em Compartilhar (o quadrado com uma seta) e depois em "Adicionar à Tela de Início". Assim o app fica no seu celular.';
+ else $('i-inst-tx').textContent='Abra o menu do navegador (os três pontinhos) e toque em "Instalar app" ou "Adicionar à tela inicial".';
+ $('i-inst').classList.remove('hidden');
+}
+function prepararInstalar(){
+ try{   // manifest próprio: o app instalado já abre neste link do inquilino
+  const base=new URL('.',location.href).href;
+  const m={id:location.href,name:'Faturas de energia',short_name:'Energia',start_url:location.href,scope:base,display:'standalone',background_color:'#f8fafc',theme_color:'#059669',icons:[{src:base+'icon-192.png',sizes:'192x192',type:'image/png'},{src:base+'icon-512.png',sizes:'512x512',type:'image/png'}]};
+  document.querySelectorAll('link[rel=manifest]').forEach(l=>l.remove());
+  const l=document.createElement('link');l.rel='manifest';l.href=URL.createObjectURL(new Blob([JSON.stringify(m)],{type:'application/manifest+json'}));document.head.appendChild(l);
+ }catch(e){}
+ try{if('serviceWorker' in navigator)navigator.serviceWorker.register('sw.js')}catch(e){}
+ if(emApp())return;
+ try{if(Date.now()-(+localStorage.getItem('inst_dispensado')||0)<7*864e5)return}catch(e){}
+ window.addEventListener('beforeinstallprompt',e=>{e.preventDefault();promptInst=e;mostrarInstalar()});
+ window.addEventListener('appinstalled',()=>{promptInst=null;$('i-inst').classList.add('hidden')});
+ setTimeout(mostrarInstalar,2500);
+}
+async function instalarApp(){
+ if(!promptInst)return;
+ try{promptInst.prompt();await promptInst.userChoice}catch(e){}
+ promptInst=null;$('i-inst').classList.add('hidden');
+}
+function fecharInstalar(){$('i-inst').classList.add('hidden');try{localStorage.setItem('inst_dispensado',Date.now())}catch(e){}}
 async function modoInquilino(sid,tok){
- $('inq').classList.remove('hidden');
+ $('inq').classList.remove('hidden');prepararInstalar();
  window.__api={url:'https://script.google.com/macros/s/'+sid+'/exec',tok};
  try{
   const d=await (await fetch(window.__api.url+'?t='+encodeURIComponent(tok))).json();
