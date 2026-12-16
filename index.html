@@ -143,7 +143,7 @@
  </section>
 </main>
 
-<footer class="text-center py-4 text-xs text-slate-400 border-t border-slate-200 bg-white"><span class="block text-[10px] text-slate-400">Versão 16/12 - 18:30</span><span id="sync-st">Os dados ficam só neste navegador. Faça backup de vez em quando.</span></footer>
+<footer class="text-center py-4 text-xs text-slate-400 border-t border-slate-200 bg-white"><span class="block text-[10px] text-slate-400">Versão 16/12 - 19:10</span><span id="sync-st">Os dados ficam só neste navegador. Faça backup de vez em quando.</span></footer>
 
 <div id="inq" class="hidden fixed inset-0 z-[55] bg-slate-50 overflow-y-auto">
  <div class="max-w-md mx-auto p-5 space-y-4">
@@ -174,7 +174,7 @@
    <button onclick="baixarSelecionada()" class="shrink-0 bg-slate-800 hover:bg-slate-900 text-white font-semibold text-sm px-4 rounded-xl"><i class="fa-solid fa-file-pdf"></i> Baixar</button></div>
   </div>
   <div id="i-lista" class="space-y-3"></div>
-  <p class="text-[10px] text-slate-400 text-center pt-2">Versão 16/12 - 18:30</p>
+  <p class="text-[10px] text-slate-400 text-center pt-2">Versão 16/12 - 19:10</p>
  </div>
 </div>
 
@@ -733,11 +733,22 @@ function salvarFatura(){
  if(!pixOk()){alert('Atenção: a chave Pix, o nome do recebedor e a cidade não estão cadastrados. A fatura será salva SEM QR Code. Cadastre em Configurações: o app preenche o Pix das faturas salvas assim que você salvar os dados.')}
  atual.pix=payload||'';
  if(hist.some(h=>h.mesRef===atual.mesRef&&h.id!==atual.id)){alert('Já existe uma fatura de '+mmaa(atual.mesRef)+'. Exclua a anterior no Histórico para salvar outra.');return}
- const i=hist.findIndex(h=>h.id===atual.id);
+ const i=hist.findIndex(h=>h.id===atual.id),novaFatura=i<0,mesNova=atual.mesRef;
  if(i>=0)hist[i]=atual;else hist.push(atual);
  const eraEdicao=!!editando;editando=null;vencManual=false;$('edit-aviso').classList.add('hidden');
  hist.sort((a,b)=>b.mesRef.localeCompare(a.mesRef));
- save();render();sugerirAnterior();toast(eraEdicao?'Fatura atualizada. O inquilino já vê a alteração.':'Fatura salva no histórico.');
+ const sinc=save();render();sugerirAnterior();toast(eraEdicao?'Fatura atualizada. O inquilino já vê a alteração.':'Fatura salva no histórico.');
+ if(novaFatura)Promise.resolve(sinc).then(ok=>avisarNovaFatura(mesNova,ok));
+}
+/* Fatura nova salva: o servidor avisa o inquilino por e-mail e pelo app */
+async function avisarNovaFatura(mesRef,sincronizou){
+ if(!sync.url||!(cfg.emailInquilino||cfg.onesignalAppId))return;
+ if(!sincronizou){toast('Fatura salva, mas não foi para a nuvem: o inquilino não foi avisado. Toque em Notificar depois.','error');return}
+ try{
+  const d=await (await fetch(sync.url,{method:'POST',headers:{'Content-Type':'text/plain;charset=utf-8'},body:JSON.stringify({senha:sync.senha,acao:'notificar',mesRef})})).json();
+  if(d.ok)toast('Fatura salva e inquilino avisado por e-mail/app.');
+  else toast('Fatura salva, mas não consegui avisar o inquilino. Confira o e-mail dele e os avisos do app.','error');
+ }catch(e){toast('Fatura salva, mas não consegui avisar o inquilino agora. Toque em Notificar.','error')}
 }
 
 function render(){
