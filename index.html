@@ -37,6 +37,7 @@
 <main class="max-w-6xl w-full mx-auto px-4 py-6 flex-grow grid lg:grid-cols-2 gap-6 items-start">
 
 <div class="space-y-6 min-w-0">
+ <div id="aviso-nuvem" class="hidden bg-amber-50 border border-amber-300 text-amber-800 text-sm rounded-2xl px-4 py-3 flex items-center justify-between gap-3"><span><i class="fa-solid fa-triangle-exclamation"></i> Seus dados estão salvos só neste aparelho. Se limpar o navegador ou trocar de celular, perde tudo.</span><button type="button" onclick="abrirCfg()" class="shrink-0 text-xs font-semibold bg-amber-600 hover:bg-amber-700 text-white px-3 py-2 rounded-lg">Salvar na nuvem</button></div>
  <section class="bg-white rounded-2xl shadow-sm border border-slate-200 p-5">
   <h2 class="font-bold mb-4"><i class="fa-solid fa-calculator text-emerald-600"></i> Nova leitura</h2>
   <form onsubmit="calcular(event)" class="grid grid-cols-1 sm:grid-cols-2 gap-4">
@@ -142,7 +143,7 @@
  </section>
 </main>
 
-<footer class="text-center py-4 text-xs text-slate-400 border-t border-slate-200 bg-white"><span class="block text-[10px] text-slate-400">Versão 04/12 - 17:00</span><span id="sync-st">Os dados ficam só neste navegador. Faça backup de vez em quando.</span></footer>
+<footer class="text-center py-4 text-xs text-slate-400 border-t border-slate-200 bg-white"><span class="block text-[10px] text-slate-400">Versão 16/12 - 18:30</span><span id="sync-st">Os dados ficam só neste navegador. Faça backup de vez em quando.</span></footer>
 
 <div id="inq" class="hidden fixed inset-0 z-[55] bg-slate-50 overflow-y-auto">
  <div class="max-w-md mx-auto p-5 space-y-4">
@@ -173,7 +174,7 @@
    <button onclick="baixarSelecionada()" class="shrink-0 bg-slate-800 hover:bg-slate-900 text-white font-semibold text-sm px-4 rounded-xl"><i class="fa-solid fa-file-pdf"></i> Baixar</button></div>
   </div>
   <div id="i-lista" class="space-y-3"></div>
-  <p class="text-[10px] text-slate-400 text-center pt-2">Versão 04/12 - 17:00</p>
+  <p class="text-[10px] text-slate-400 text-center pt-2">Versão 16/12 - 18:30</p>
  </div>
 </div>
 
@@ -260,6 +261,14 @@
    <div><label class="lb">CEP</label><input id="c-cep" class="inp" placeholder="00000-000"></div>
   </div>
   <div><label class="lb">WhatsApp (com DDD)</label><input id="c-tel" class="inp" placeholder="62999999999"></div>
+  <div class="border-t border-slate-100 pt-3 space-y-2">
+   <p class="text-xs font-semibold text-slate-500">Leitura inicial do medidor</p>
+   <div class="grid grid-cols-2 gap-3">
+    <div><label class="lb">Leitura (kWh)</label><input type="number" step="0.1" min="0" id="c-li" class="inp" placeholder="Ex.: 0"></div>
+    <div><label class="lb">Data</label><input type="date" id="c-lid" class="inp"></div>
+   </div>
+   <p class="text-[11px] text-slate-400">Usada como "leitura anterior" na primeira fatura. Depois, cada fatura usa a leitura atual da anterior.</p>
+  </div>
   <div class="border-t border-slate-100 pt-3 space-y-3">
    <p class="text-xs font-semibold text-slate-500">Sincronizar entre aparelhos (opcional)</p>
    <div><label class="lb">Link do Apps Script (termina em /exec)</label><input id="c-sync" autocomplete="off" class="inp" placeholder="https://script.google.com/macros/s/.../exec"></div>
@@ -307,7 +316,7 @@ function copiarLinkInq(){
 
 window.onload=()=>{const q=new URLSearchParams(location.search).get('pix');if(q){modoPagamento(q);return}
 const ps=new URLSearchParams(location.search);if(ps.get('t')&&ps.get('s')){modoInquilino(ps.get('s'),ps.get('t'));return}
-load();garantirPix();puxar();if(cfg.onesignalAppId&&cfg.pushDono)iniciarPush(cfg.onesignalAppId,'dono-'+cfg.pushDono);const h=new Date();let mp=h.getFullYear()+'-'+String(h.getMonth()+1).padStart(2,'0');const ult=[hist[0]&&hist[0].mesRef,cfg.ultima&&cfg.ultima.mesRef].filter(Boolean).sort().pop();if(ult&&ult>=mp){const [y,m]=ult.split('-').map(Number);mp=new Date(y,m,1).getFullYear()+'-'+String(new Date(y,m,1).getMonth()+1).padStart(2,'0')}$('mes').value=mp;$('datu').value=new Date(h.getTime()-h.getTimezoneOffset()*60000).toISOString().slice(0,10);sugerirAnterior();render();desenharLeituras()};
+load();garantirPix();puxar();if(cfg.onesignalAppId&&cfg.pushDono)iniciarPush(cfg.onesignalAppId,'dono-'+cfg.pushDono);const h=new Date();let mp=h.getFullYear()+'-'+String(h.getMonth()+1).padStart(2,'0');const ult=[hist[0]&&hist[0].mesRef,cfg.ultima&&cfg.ultima.mesRef].filter(Boolean).sort().pop();if(ult&&ult>=mp){const [y,m]=ult.split('-').map(Number);mp=new Date(y,m,1).getFullYear()+'-'+String(new Date(y,m,1).getMonth()+1).padStart(2,'0')}$('mes').value=mp;$('datu').value=new Date(h.getTime()-h.getTimezoneOffset()*60000).toISOString().slice(0,10);sugerirAnterior();render();desenharLeituras();avisoNuvem()};
 
 function load(){
  try{Object.assign(cfg,JSON.parse(localStorage.getItem(K.c+'_bkp'))||{});Object.assign(cfg,JSON.parse(localStorage.getItem(K.c))||{})}catch(e){}
@@ -333,6 +342,7 @@ function garantirPix(){
 }
 
 /* Sincronização (Google Planilhas + Apps Script) */
+function avisoNuvem(){const e=$('aviso-nuvem');if(e)e.classList.toggle('hidden',!!sync.url)}
 function setStatus(m,erro){const e=$('sync-st');if(e){e.textContent=m;e.className=erro?'text-rose-500':''}}
 function msgErro(e){return e instanceof SyntaxError?'O link respondeu algo inesperado. Use o link /exec da implantação.':'Não consegui acessar a sincronização (sem internet ou acesso bloqueado). Confira se o link termina em /exec e se o acesso está como "Qualquer pessoa".'}
 async function enviar(){
@@ -379,7 +389,7 @@ function sugerirAnterior(){
  $('dant').value=p&&p.dataAtual?p.dataAtual:'';
  if(!vencManual&&!editando&&$('mes').value)$('venc').value=vencPad($('mes').value);
  const dup=!editando&&hist.some(h=>h.mesRef===$('mes').value);
- $('dica').textContent=dup?'Já existe fatura de '+mmaa($('mes').value)+'. Exclua-a no Histórico para gerar outra.':p?(p.dataAtual?'Leitura e data anteriores preenchidas com as de '+mmaa(p.mesRef)+'.':'Leitura anterior preenchida. Informe a data dela.'):'';
+ $('dica').textContent=dup?'Já existe fatura de '+mmaa($('mes').value)+'. Exclua-a no Histórico para gerar outra.':p?(p===cfg.ultima?'Leitura inicial do medidor'+(p.dataAtual?' ('+dmy(p.dataAtual)+')':'')+' preenchida.':p.dataAtual?'Leitura e data anteriores preenchidas com as de '+mmaa(p.mesRef)+'.':'Leitura anterior preenchida. Informe a data dela.'):'';
 }
 
 /* Avisos no app (OneSignal Web Push) */
@@ -976,7 +986,7 @@ function baixarPdf(){const d=montarPdf();if(d)d.save(nomePdf())}
 /* Configurações */
 function abrirCfg(){
  $('c-tar').value=cfg.tarifa;$('c-desc').value=cfg.desconto;$('c-dia').value=cfg.diaVenc;$('c-dl').value=cfg.diaLeitura||2;$('c-lem').checked=cfg.lembreteLeitura!==false;$('c-pix').value=cfg.pixChave;
- $('c-nome').value=cfg.pixNome;$('c-cid').value=cfg.pixCidade;$('c-inq').value=cfg.inquilino;$('c-tel').value=cfg.telefone;$('c-end').value=cfg.endereco;$('c-cep').value=cfg.cep;$('c-sync').value=sync.url;$('c-senha').value=sync.senha;$('c-email').value=cfg.emailInquilino||'';$('c-tok').value=cfg.tokenInq||'';$('c-os').value=cfg.onesignalAppId||'';
+ $('c-nome').value=cfg.pixNome;$('c-cid').value=cfg.pixCidade;$('c-inq').value=cfg.inquilino;$('c-tel').value=cfg.telefone;$('c-end').value=cfg.endereco;$('c-cep').value=cfg.cep;$('c-sync').value=sync.url;$('c-senha').value=sync.senha;$('c-email').value=cfg.emailInquilino||'';$('c-tok').value=cfg.tokenInq||'';$('c-os').value=cfg.onesignalAppId||'';$('c-li').value=cfg.ultima&&cfg.ultima.atual!=null?cfg.ultima.atual:'';$('c-lid').value=cfg.ultima&&cfg.ultima.dataAtual||'';
  $('modal').classList.replace('hidden','flex');
 }
 function fecharCfg(){$('modal').classList.replace('flex','hidden')}
@@ -985,6 +995,9 @@ function salvarCfg(){
  cfg.diaVenc=Math.min(Math.max(parseInt($('c-dia').value)||10,1),28);cfg.diaLeitura=Math.min(Math.max(parseInt($('c-dl').value)||2,1),28);cfg.lembreteLeitura=$('c-lem').checked;
  cfg.pixChave=$('c-pix').value.trim();cfg.pixNome=$('c-nome').value.trim();cfg.pixCidade=$('c-cid').value.trim();
  cfg.inquilino=$('c-inq').value.trim();cfg.telefone=$('c-tel').value.trim();cfg.endereco=$('c-end').value.trim();cfg.cep=$('c-cep').value.trim();cfg.emailInquilino=$('c-email').value.trim();cfg.tokenInq=$('c-tok').value.trim();cfg.onesignalAppId=$('c-os').value.trim();
+ const li=$('c-li').value.trim(),lid=$('c-lid').value;
+ if(li!==''&&lid){const v=parseFloat(li);if(!isNaN(v)&&v>=0){const [y,m]=lid.split('-').map(Number),pm=new Date(y,m-2,1);cfg.ultima={mesRef:pm.getFullYear()+'-'+String(pm.getMonth()+1).padStart(2,'0'),atual:v,dataAtual:lid}}}
+ else if(li===''&&!lid)delete cfg.ultima;
  const novo=$('c-sync').value.trim(),mudou=novo!==sync.url;
  sync.url=novo;sync.senha=$('c-senha').value;
  try{localStorage.setItem(K.s,JSON.stringify(sync))}catch(e){}
@@ -994,7 +1007,7 @@ function salvarCfg(){
  if(/^https?:/.test(location.protocol))cfg.siteUrl=location.href.split(/[?#]/)[0];
  if(cfg.onesignalAppId&&cfg.pushDono)iniciarPush(cfg.onesignalAppId,'dono-'+cfg.pushDono);
  if(mudou&&novo){gravarLocal();puxar().then(()=>save())}else{save();garantirPix()}
- fecharCfg();toast('Configurações salvas. Faturas já salvas mantêm a tarifa original.');
+ fecharCfg();sugerirAnterior();avisoNuvem();toast('Configurações salvas. Faturas já salvas mantêm a tarifa original.');
  if(atual)mostrar(atual);
 }
 
