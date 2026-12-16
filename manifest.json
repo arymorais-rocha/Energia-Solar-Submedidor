@@ -1,6 +1,11 @@
 {
-  "name": "Gestor de Energia",
+  "id": "./",
+  "name": "Gestor Solar Submedidor",
   "short_name": "Energia",
+  "description": "Leituras do submedidor, faturas e cobrança do inquilino.",
+  "lang": "pt-BR",
+  "start_url": "./",
+  "scope": "./",
   "display": "standalone",
   "background_color": "#f8fafc",
   "theme_color": "#059669",

@@ -27,6 +27,7 @@
    <button onclick="exportar()" class="bg-emerald-700 hover:bg-emerald-800 px-3 py-2 rounded-lg"><i class="fa-solid fa-download"></i> Backup</button>
    <button onclick="$('arq').click()" class="bg-emerald-700 hover:bg-emerald-800 px-3 py-2 rounded-lg"><i class="fa-solid fa-upload"></i> Restaurar</button>
    <button onclick="abrirCfg()" class="bg-emerald-700 hover:bg-emerald-800 px-3 py-2 rounded-lg"><i class="fa-solid fa-gear"></i> Configurações</button>
+   <button id="btn-inst" onclick="instalarGestor()" class="hidden bg-white text-emerald-700 hover:bg-emerald-50 px-3 py-2 rounded-lg font-semibold"><i class="fa-solid fa-download"></i> Instalar app</button>
    <input id="arq" type="file" accept=".json" class="hidden" onchange="importar(event)">
   </div>
  </div>
@@ -143,7 +144,7 @@
  </section>
 </main>
 
-<footer class="text-center py-4 text-xs text-slate-400 border-t border-slate-200 bg-white"><span class="block text-[10px] text-slate-400">Versão 16/12 - 19:10</span><span id="sync-st">Os dados ficam só neste navegador. Faça backup de vez em quando.</span></footer>
+<footer class="text-center py-4 text-xs text-slate-400 border-t border-slate-200 bg-white"><span class="block text-[10px] text-slate-400">Versão 16/12 - 19:30</span><span id="sync-st">Os dados ficam só neste navegador. Faça backup de vez em quando.</span></footer>
 
 <div id="inq" class="hidden fixed inset-0 z-[55] bg-slate-50 overflow-y-auto">
  <div class="max-w-md mx-auto p-5 space-y-4">
@@ -174,7 +175,7 @@
    <button onclick="baixarSelecionada()" class="shrink-0 bg-slate-800 hover:bg-slate-900 text-white font-semibold text-sm px-4 rounded-xl"><i class="fa-solid fa-file-pdf"></i> Baixar</button></div>
   </div>
   <div id="i-lista" class="space-y-3"></div>
-  <p class="text-[10px] text-slate-400 text-center pt-2">Versão 16/12 - 19:10</p>
+  <p class="text-[10px] text-slate-400 text-center pt-2">Versão 16/12 - 19:30</p>
  </div>
 </div>
 
@@ -316,7 +317,7 @@ function copiarLinkInq(){
 
 window.onload=()=>{const q=new URLSearchParams(location.search).get('pix');if(q){modoPagamento(q);return}
 const ps=new URLSearchParams(location.search);if(ps.get('t')&&ps.get('s')){modoInquilino(ps.get('s'),ps.get('t'));return}
-load();garantirPix();puxar();if(cfg.onesignalAppId&&cfg.pushDono)iniciarPush(cfg.onesignalAppId,'dono-'+cfg.pushDono);const h=new Date();let mp=h.getFullYear()+'-'+String(h.getMonth()+1).padStart(2,'0');const ult=[hist[0]&&hist[0].mesRef,cfg.ultima&&cfg.ultima.mesRef].filter(Boolean).sort().pop();if(ult&&ult>=mp){const [y,m]=ult.split('-').map(Number);mp=new Date(y,m,1).getFullYear()+'-'+String(new Date(y,m,1).getMonth()+1).padStart(2,'0')}$('mes').value=mp;$('datu').value=new Date(h.getTime()-h.getTimezoneOffset()*60000).toISOString().slice(0,10);sugerirAnterior();render();desenharLeituras();avisoNuvem()};
+load();prepararInstalarGestor();garantirPix();puxar();if(cfg.onesignalAppId&&cfg.pushDono)iniciarPush(cfg.onesignalAppId,'dono-'+cfg.pushDono);const h=new Date();let mp=h.getFullYear()+'-'+String(h.getMonth()+1).padStart(2,'0');const ult=[hist[0]&&hist[0].mesRef,cfg.ultima&&cfg.ultima.mesRef].filter(Boolean).sort().pop();if(ult&&ult>=mp){const [y,m]=ult.split('-').map(Number);mp=new Date(y,m,1).getFullYear()+'-'+String(new Date(y,m,1).getMonth()+1).padStart(2,'0')}$('mes').value=mp;$('datu').value=new Date(h.getTime()-h.getTimezoneOffset()*60000).toISOString().slice(0,10);sugerirAnterior();render();desenharLeituras();avisoNuvem()};
 
 function load(){
  try{Object.assign(cfg,JSON.parse(localStorage.getItem(K.c+'_bkp'))||{});Object.assign(cfg,JSON.parse(localStorage.getItem(K.c))||{})}catch(e){}
@@ -437,6 +438,21 @@ function ativarPushDono(){
  if(!id){toast('Cole o App ID do OneSignal.','error');return}
  cfg.onesignalAppId=id;if(!cfg.pushDono)cfg.pushDono=gerarToken();iniciarPush(id,'dono-'+cfg.pushDono);
  ativarPush();
+}
+
+/* Instalar o app de gestão (computador e celular) */
+let promptG=null;
+const ehIos=()=>/iphone|ipad|ipod/i.test(navigator.userAgent);
+function prepararInstalarGestor(){
+ try{if('serviceWorker' in navigator&&/^https?:/.test(location.protocol))navigator.serviceWorker.register('sw.js')}catch(e){}
+ if(emApp())return;
+ window.addEventListener('beforeinstallprompt',e=>{e.preventDefault();promptG=e;$('btn-inst').classList.remove('hidden')});
+ window.addEventListener('appinstalled',()=>{promptG=null;$('btn-inst').classList.add('hidden');toast('App instalado!')});
+ if(ehIos())$('btn-inst').classList.remove('hidden');
+}
+async function instalarGestor(){
+ if(promptG){try{promptG.prompt();await promptG.userChoice}catch(e){}promptG=null;$('btn-inst').classList.add('hidden');return}
+ alert(ehIos()?'No iPhone: toque em Compartilhar (o quadrado com uma seta) e depois em "Adicionar à Tela de Início".':'Abra o menu do navegador (os três pontinhos) e toque em "Instalar app" ou "Adicionar à tela inicial".');
 }
 
 /* Área do inquilino (link com ?s=...&t=...) */
