@@ -148,7 +148,7 @@
  </section>
 </main>
 
-<footer class="text-center py-4 text-xs text-slate-400 border-t border-slate-200 bg-white"><span class="block text-[10px] text-slate-400">Versão 17/12 - 05:15</span><span id="sync-st">Os dados ficam só neste navegador. Faça backup de vez em quando.</span></footer>
+<footer class="text-center py-4 text-xs text-slate-400 border-t border-slate-200 bg-white"><span class="block text-[10px] text-slate-400">Versão 17/12 - 10:50</span><span id="sync-st">Os dados ficam só neste navegador. Faça backup de vez em quando.</span></footer>
 
 <div id="inq" class="hidden fixed inset-0 z-[55] bg-slate-50 overflow-y-auto">
  <div class="max-w-md mx-auto p-5 space-y-4">
@@ -159,7 +159,7 @@
    <div class="flex gap-2"><button id="i-inst-bt" onclick="instalarApp()" class="hidden flex-1 bg-sky-600 hover:bg-sky-700 text-white font-semibold text-sm py-2.5 rounded-xl"><i class="fa-solid fa-download"></i> Instalar app</button><button onclick="fecharInstalar()" class="flex-1 border border-sky-300 text-sky-800 font-semibold text-sm py-2.5 rounded-xl">Agora não</button></div>
   </div>
   <button id="i-push" onclick="ativarPush()" class="hidden w-full bg-sky-600 hover:bg-sky-700 text-white font-semibold text-sm py-3 rounded-xl"><i class="fa-regular fa-bell"></i> Ativar avisos de fatura neste aparelho</button>
-  <div id="i-resumo" class="grid grid-cols-2 gap-2"></div>
+  <div id="i-resumo" class="grid grid-cols-3 gap-2"></div>
   <div class="bg-white border border-slate-200 rounded-2xl p-3 grid grid-cols-2 gap-2">
    <div><label class="lb">Situação</label><select id="i-fs" onchange="desenharInq(window.__d)" class="inp"><option value="">Todas</option><option value="aberto">Em aberto</option><option value="atrasada">Atrasadas</option><option value="paga">Pagas</option></select></div>
    <div><label class="lb">Ano</label><select id="i-fa" onchange="desenharInq(window.__d)" class="inp"><option value="">Todos</option></select></div>
@@ -170,8 +170,7 @@
    <button onclick="baixarSelecionada()" class="shrink-0 bg-slate-800 hover:bg-slate-900 text-white font-semibold text-sm px-4 rounded-xl"><i class="fa-solid fa-file-pdf"></i> Baixar</button></div>
   </div>
   <div id="i-lista" class="space-y-3"></div>
-  <button id="i-hist" onclick="alternarPagas()" class="hidden w-full text-sm font-semibold text-slate-600 bg-white border border-slate-200 hover:bg-slate-100 rounded-xl py-2.5"></button>
-  <p class="text-[10px] text-slate-400 text-center pt-2">Versão 17/12 - 05:15</p>
+  <p class="text-[10px] text-slate-400 text-center pt-2">Versão 17/12 - 10:50</p>
  </div>
 </div>
 
@@ -269,7 +268,7 @@
   <div class="border-t border-slate-100 pt-3 space-y-3">
    <p class="text-xs font-semibold text-slate-500">Sincronizar entre aparelhos (opcional)</p>
    <div><label class="lb">Link do Apps Script (termina em /exec)</label><input id="c-sync" autocomplete="off" class="inp" placeholder="https://script.google.com/macros/s/.../exec"></div>
-   <div><label class="lb">Senha da sincronização</label><input id="c-senha" type="password" autocomplete="new-password" class="inp"></div>
+   <div><label class="lb">Senha da sincronização</label><input id="c-senha" type="text" name="sync-chave" autocomplete="off" autocapitalize="off" autocorrect="off" spellcheck="false" data-lpignore="true" data-1p-ignore data-form-type="other" style="-webkit-text-security:disc;text-security:disc" class="inp"></div>
    <p class="text-xs font-semibold text-slate-500 pt-1">Área do inquilino e avisos (precisa da sincronização)</p>
    <div><label class="lb">E-mail do inquilino (avisos de atraso)</label><input id="c-email" type="email" autocomplete="off" class="inp"></div>
    <div><label class="lb">Código de acesso do inquilino</label><input id="c-tok" class="inp" placeholder="gerado ao copiar o link"></div>
@@ -504,7 +503,7 @@ function desenharInq(d){
  fa.innerHTML='<option value="">Todos</option>'+anos.map(a=>`<option value="${a}">${a}</option>`).join('');fa.value=anos.includes(anoSel)?anoSel:'';
  // resumo (sobre todas as faturas)
  const soma=l=>l.reduce((t,f)=>t+f.totalLiquido,0);
- $('i-resumo').innerHTML=[['A pagar',soma(fat.filter(f=>!f.pago)),'text-amber-700'],['Em atraso',soma(fat.filter(f=>sit(f)==='atrasada')),'text-rose-700']]
+ $('i-resumo').innerHTML=[['A pagar',soma(fat.filter(f=>!f.pago)),'text-amber-700'],['Em atraso',soma(fat.filter(f=>sit(f)==='atrasada')),'text-rose-700'],['Pago',soma(fat.filter(f=>f.pago)),'text-emerald-700']]
   .map(x=>`<div class="bg-white border border-slate-200 rounded-xl p-3"><p class="text-[11px] text-slate-500">${x[0]}</p><p class="text-sm font-bold ${x[2]}">${R(x[1])}</p></div>`).join('');
  // seletor de fatura para PDF
  const sp=$('i-pdf'),ant=sp.value;
@@ -526,16 +525,9 @@ function desenharInq(d){
     ${!f.pago&&!inf?`<button onclick="jaPaguei(${i})" class="flex-1 min-w-[45%] border border-slate-300 text-slate-700 font-semibold text-sm py-2.5 rounded-xl">Já paguei</button>`:''}
     <button onclick="baixarPdfInq(${i})" class="flex-1 min-w-[45%] bg-slate-800 hover:bg-slate-900 text-white font-semibold text-sm py-2.5 rounded-xl"><i class="fa-solid fa-file-pdf"></i> Baixar PDF</button>
    </div></div>`};
- // histórico de pagas fica oculto até o inquilino pedir (ou escolher "Pagas" no filtro)
- const ocultar=!fs&&!window.__verPagas;
- const filtradas=fat.map((f,i)=>({f,i})).filter(x=>(!fs||sit(x.f)===fs)&&(!fano||x.f.mesRef.startsWith(fano)));
- const itens=ocultar?filtradas.filter(x=>!x.f.pago):filtradas,nPagas=filtradas.length-itens.length;
- $('i-lista').innerHTML=itens.length?itens.map(x=>card(x.f,x.i)).join(''):'<p class="text-sm text-slate-400 text-center py-6">'+(ocultar&&nPagas?'Nenhuma fatura em aberto. Tudo em dia!':'Nenhuma fatura encontrada com esse filtro.')+'</p>';
- const hb=$('i-hist'),temPagas=!fs&&filtradas.some(x=>x.f.pago);
- hb.classList.toggle('hidden',!temPagas);
- hb.innerHTML=window.__verPagas?'<i class="fa-solid fa-eye-slash"></i> Ocultar histórico de faturas pagas':'<i class="fa-solid fa-clock-rotate-left"></i> Ver histórico de faturas pagas ('+nPagas+')';
+ const itens=fat.map((f,i)=>({f,i})).filter(x=>(!fs||sit(x.f)===fs)&&(!fano||x.f.mesRef.startsWith(fano)));
+ $('i-lista').innerHTML=itens.length?itens.map(x=>card(x.f,x.i)).join(''):'<p class="text-sm text-slate-400 text-center py-6">Nenhuma fatura encontrada com esse filtro.</p>';
 }
-function alternarPagas(){window.__verPagas=!window.__verPagas;desenharInq(window.__d)}
 async function verFotoInq(i){
  const f=window.__fat[i];if(!f||!f.fotoId)return;
  toast('Abrindo a foto...');
